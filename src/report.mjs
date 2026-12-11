@@ -374,7 +374,7 @@ export function buildSummary(first, full, replication, questionFile, arms = []) 
       label: full.meta.label || '',
       toolset: full.meta.toolset || 'web',
       agentRunListed: agentRunListed(fv),
-      title: (full.meta.toolset || 'web') === 'default' ? ARM_TITLES.deferred : ARM_TITLES.main,
+      title: questionSetWords(full.meta.questionsFile) + ', ' + toolsetWords(full.meta.toolset),
       model: full.meta.model || '',
       conditions: withSessions.map((/** @type {any} */ r) => r.condition),
       byCondition: withSessions,
@@ -470,6 +470,7 @@ export function buildSummary(first, full, replication, questionFile, arms = []) 
     summary.replication = {
       model: replication.meta.model || '',
       toolset: replication.meta.toolset || 'web',
+      questionsFile: replication.meta.questionsFile || '',
       conditions: rc,
       repeats: replication.meta.repeats || 0,
       runsValid: rv.length,
@@ -512,6 +513,8 @@ const shellFate = (t) => (t.returned === 0 ? (t.errors === t.calls ? 'every one 
 const range = (iv) => (iv ? Math.round(iv[0] * 100) + ' to ' + Math.round(iv[1] * 100) + '%' : 'n/a');
 /** @param {string} t @returns {string} the same text with a small first letter, to continue a sentence */
 const lcFirst = (t) => (t ? t.charAt(0).toLowerCase() + t.slice(1) : '');
+/** @param {string | undefined} file @returns {string} which question set a file holds, in words */
+const questionSetWords = (file) => (/questions_b\.json$/.test(file || '') ? 'Second question set' : !file || /questions\.json$/.test(file) ? 'First question set' : 'The questions of `' + file + '`');
 /** @param {string | undefined} toolset @returns {string} a tool set in words */
 const toolsetWords = (toolset) => (toolset === 'default' ? "Claude Code's default tool set" : 'four web tools in view');
 /** @param {any} f the whole sessions block @returns {string} what the whole sessions did not cover, as one sentence with a leading space */
@@ -573,7 +576,7 @@ export function allArms(s) {
   /** @type {{ key: string, title: string, arm: any }[]} */
   const list = [{ key: s.label || 'main', title: s.title, arm: s }];
   for (const a of s.arms || []) list.push({ key: a.label, title: a.title, arm: a });
-  if (s.replication) list.push({ key: 'replication', title: 'Second model, first question set, ' + toolsetWords(s.replication.toolset), arm: s.replication });
+  if (s.replication) list.push({ key: 'replication', title: 'Second model, ' + lcFirst(questionSetWords(s.replication.questionsFile)) + ', ' + toolsetWords(s.replication.toolset), arm: s.replication });
   return list;
 }
 

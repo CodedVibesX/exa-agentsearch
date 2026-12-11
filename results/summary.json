@@ -15069,6 +15069,7 @@
   "replication": {
     "model": "claude-opus-5-5",
     "toolset": "web",
+    "questionsFile": "questions/questions.json",
     "conditions": [
       {
         "id": "shipped",
