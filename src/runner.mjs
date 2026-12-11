@@ -23,6 +23,7 @@ import { spawn, execFile } from 'node:child_process';
 import { ROOT, loadExaKey, officialServerVersion } from './env.mjs';
 import { parseRun, answerSources, classifyTool, MAX_READS_BEFORE_STOP } from './parse.mjs';
 import { listTools } from './probe_tools.mjs';
+import { loadOutage, applyOutage } from './outage.mjs';
 
 /** @param {string} name @param {string} fallback @returns {string} */
 function arg(name, fallback) {
@@ -351,6 +352,10 @@ function weeklyUse(stream) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const clock = () => new Date().toTimeString().slice(0, 8);
 
+/** Set when Exa refuses a call for lack of credits: no further session is started. */
+let outOfCredits = false;
+const outage = loadOutage();
+
 async function main() {
   const startedAt = new Date().toISOString();
   const runDate = new Date().toLocaleDateString('en-CA');
@@ -436,11 +441,19 @@ async function main() {
         answerUrlCount: answerUrls.length,
         answerSources: sources,
       };
+      // A call refused for lack of credits means every later run would be refused too. Stop the whole
+      // run here, keep what was measured, and never try such a session again: a retry would only pass
+      // when the agent happened not to call Exa.
+      if (parsed.exaRefused > 0 || /refused for lack of credits/.test(parsed.invalidReason)) {
+        outOfCredits = true;
+        break;
+      }
       if (parsed.valid) break;
       if (/rate.?limit|overloaded|529|429/i.test(out.stream + out.stderr)) await sleep(60000);
       else await sleep(3000);
     }
     if (record) {
+      record = applyOutage(record, outage);
       fs.appendFileSync(recordsPath, JSON.stringify(record) + '\n');
       if (!record.valid) invalid++;
     }
@@ -452,7 +465,7 @@ async function main() {
 
   let next = 0;
   async function lane() {
-    while (next < jobs.length) {
+    while (next < jobs.length && !outOfCredits) {
       const job = jobs[next++];
       await work(job);
     }
@@ -502,6 +515,11 @@ async function main() {
     invalidRuns: invalidTotal,
   };
   fs.writeFileSync(metaPath, JSON.stringify(meta, null, 2) + '\n');
+  if (outOfCredits) {
+    console.error('STOPPED: Exa refused a call for lack of credits. No further session was started. Add credits, then start again: finished runs are skipped.');
+    process.exitCode = 3;
+    return;
+  }
   console.log('Finished. Records: ' + path.relative(ROOT, recordsPath) + '. Invalid runs: ' + invalid + '.');
 }
 

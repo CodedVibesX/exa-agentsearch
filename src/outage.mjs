@@ -1,0 +1,33 @@
+// @ts-check
+// The outage window of this test. On the run date the Exa account ran out of credits and Exa refused
+// every call until credits were added. runs/outage.json records that window. A session that was left to
+// finish and ran inside the window is dropped whatever it did: dropping only the sessions that hit a
+// refusal would keep exactly the sessions that never called Exa, and that is a result made by the rule.
+import fs from 'node:fs';
+import path from 'node:path';
+import { ROOT } from './env.mjs';
+
+/** @typedef {{ from: string, to: string | null, note?: string }} Outage */
+
+export const OUTAGE_REASON = 'the session ran while Exa refused calls for lack of credits';
+
+/** @returns {Outage | null} */
+export function loadOutage() {
+  const file = path.join(ROOT, 'runs', 'outage.json');
+  if (!fs.existsSync(file)) return null;
+  const o = JSON.parse(fs.readFileSync(file, 'utf8'));
+  return typeof o.from === 'string' ? { from: o.from, to: typeof o.to === 'string' ? o.to : null, note: o.note } : null;
+}
+
+/**
+ * Marks a full session that ended inside the outage window as invalid. Runs stopped at their first search
+ * turn are left alone here: their pick is made before any result exists (see parseRun for the one exception).
+ * @param {any} record a run record with `mode`, `at` (the time the run ended), `valid` and `invalidReason`
+ * @param {Outage | null} outage @returns {any} the same record, possibly marked invalid
+ */
+export function applyOutage(record, outage) {
+  if (!outage || record.mode !== 'full' || !record.at) return record;
+  const inside = record.at >= outage.from && (outage.to === null || record.at < outage.to);
+  if (inside && record.valid) return { ...record, valid: false, invalidReason: OUTAGE_REASON };
+  return record;
+}

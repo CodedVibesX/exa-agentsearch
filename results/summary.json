@@ -23,9 +23,9 @@
     "runsInvalid": 0,
     "invalidReasons": [],
     "refusedAfterPick": 0,
-    "totalInvalid": 95,
+    "totalInvalid": 128,
     "totalRefusedAfterPick": 447,
-    "totalRuns": 4201
+    "totalRuns": 4168
   },
   "classes": [
     {
@@ -358,6 +358,9 @@
           0.149
         ],
         "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T00:27:55.035Z",
+        "lastAt": "2026-12-11T00:51:19.005Z",
         "bothExaListedFirst": 0
       },
       {
@@ -381,6 +384,9 @@
           0.143
         ],
         "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T00:41:48.591Z",
+        "lastAt": "2026-12-11T00:51:18.916Z",
         "bothExaListedFirst": 1
       },
       {
@@ -404,6 +410,9 @@
           0.288
         ],
         "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T01:09:53.593Z",
+        "lastAt": "2026-12-11T01:13:10.780Z",
         "bothExaListedFirst": 3
       },
       {
@@ -427,6 +436,9 @@
           0.149
         ],
         "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T00:27:54.079Z",
+        "lastAt": "2026-12-11T00:51:18.912Z",
         "bothExaListedFirst": 0
       },
       {
@@ -450,6 +462,9 @@
           0.149
         ],
         "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T00:27:52.905Z",
+        "lastAt": "2026-12-11T00:51:18.918Z",
         "bothExaListedFirst": 0
       },
       {
@@ -473,6 +488,9 @@
           0.196
         ],
         "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T00:27:52.874Z",
+        "lastAt": "2026-12-11T00:51:07.692Z",
         "bothExaListedFirst": 4
       },
       {
@@ -496,6 +514,9 @@
           0.167
         ],
         "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T00:44:22.165Z",
+        "lastAt": "2026-12-11T00:51:15.232Z",
         "bothExaListedFirst": 15
       },
       {
@@ -519,6 +540,9 @@
           0.732
         ],
         "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T01:51:32.745Z",
+        "lastAt": "2026-12-11T02:09:22.599Z",
         "bothExaListedFirst": 10
       },
       {
@@ -542,6 +566,9 @@
           1
         ],
         "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T01:51:33.255Z",
+        "lastAt": "2026-12-11T02:09:22.765Z",
         "bothExaListedFirst": 0
       },
       {
@@ -565,6 +592,9 @@
           0.922
         ],
         "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T01:51:33.574Z",
+        "lastAt": "2026-12-11T02:09:23.469Z",
         "bothExaListedFirst": 10
       },
       {
@@ -588,6 +618,9 @@
           0.834
         ],
         "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T00:49:46.275Z",
+        "lastAt": "2026-12-11T00:52:06.110Z",
         "bothExaListedFirst": 0
       },
       {
@@ -611,6 +644,9 @@
           1
         ],
         "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T01:51:36.954Z",
+        "lastAt": "2026-12-11T02:09:25.148Z",
         "bothExaListedFirst": 0
       },
       {
@@ -634,6 +670,9 @@
           0.858
         ],
         "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T02:12:14.430Z",
+        "lastAt": "2026-12-11T02:18:32.500Z",
         "bothExaListedFirst": 0
       },
       {
@@ -657,6 +696,9 @@
           0.143
         ],
         "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T01:51:35.685Z",
+        "lastAt": "2026-12-11T02:09:29.763Z",
         "bothExaListedFirst": 0
       }
     ],
@@ -1609,7 +1651,10 @@
           0,
           0.143
         ],
-        "refusedAfterPick": 0
+        "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T00:27:55.035Z",
+        "lastAt": "2026-12-11T00:51:19.005Z"
       },
       {
         "condition": "hosted",
@@ -1631,7 +1676,10 @@
           0,
           0.138
         ],
-        "refusedAfterPick": 0
+        "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T00:41:48.591Z",
+        "lastAt": "2026-12-11T00:51:18.916Z"
       },
       {
         "condition": "plugin",
@@ -1653,7 +1701,10 @@
           0.03,
           0.278
         ],
-        "refusedAfterPick": 0
+        "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T01:09:53.593Z",
+        "lastAt": "2026-12-11T01:13:10.780Z"
       },
       {
         "condition": "neutral",
@@ -1675,7 +1726,10 @@
           0,
           0.143
         ],
-        "refusedAfterPick": 0
+        "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T00:27:54.079Z",
+        "lastAt": "2026-12-11T00:51:18.912Z"
       },
       {
         "condition": "short",
@@ -1697,7 +1751,10 @@
           0,
           0.143
         ],
-        "refusedAfterPick": 0
+        "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T00:27:52.905Z",
+        "lastAt": "2026-12-11T00:51:18.918Z"
       },
       {
         "condition": "when",
@@ -1719,7 +1776,10 @@
           0.004,
           0.189
         ],
-        "refusedAfterPick": 0
+        "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T00:27:52.874Z",
+        "lastAt": "2026-12-11T00:51:07.692Z"
       },
       {
         "condition": "instructions",
@@ -1741,7 +1801,10 @@
           0.001,
           0.161
         ],
-        "refusedAfterPick": 0
+        "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T00:44:22.165Z",
+        "lastAt": "2026-12-11T00:51:15.232Z"
       },
       {
         "condition": "serverline",
@@ -1763,7 +1826,10 @@
           0.338,
           0.709
         ],
-        "refusedAfterPick": 0
+        "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T01:51:32.745Z",
+        "lastAt": "2026-12-11T02:09:22.599Z"
       },
       {
         "condition": "serveralways",
@@ -1785,7 +1851,10 @@
           0.818,
           0.996
         ],
-        "refusedAfterPick": 0
+        "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T01:51:33.255Z",
+        "lastAt": "2026-12-11T02:09:22.765Z"
       },
       {
         "condition": "projectprefer",
@@ -1807,7 +1876,10 @@
           0.58,
           0.899
         ],
-        "refusedAfterPick": 0
+        "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T01:51:33.574Z",
+        "lastAt": "2026-12-11T02:09:23.469Z"
       },
       {
         "condition": "projectline",
@@ -1829,7 +1901,10 @@
           0.467,
           0.82
         ],
-        "refusedAfterPick": 0
+        "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T00:49:46.275Z",
+        "lastAt": "2026-12-11T00:52:06.110Z"
       },
       {
         "condition": "projectalways",
@@ -1851,7 +1926,10 @@
           0.862,
           1
         ],
-        "refusedAfterPick": 0
+        "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T01:51:36.954Z",
+        "lastAt": "2026-12-11T02:09:25.148Z"
       },
       {
         "condition": "hostedline",
@@ -1873,7 +1951,10 @@
           0.508,
           0.851
         ],
-        "refusedAfterPick": 0
+        "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T02:12:14.430Z",
+        "lastAt": "2026-12-11T02:18:32.500Z"
       },
       {
         "condition": "projectneutral",
@@ -1895,7 +1976,10 @@
           0,
           0.138
         ],
-        "refusedAfterPick": 0
+        "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "firstAt": "2026-12-11T01:51:35.685Z",
+        "lastAt": "2026-12-11T02:09:29.763Z"
       }
     ],
     "byConditionAndClass": [
@@ -9728,17 +9812,15 @@
   },
   "full": {
     "label": "full",
+    "title": "First question set, four web tools in view",
     "model": "claude-sonnet-5-5",
     "conditions": [
       "shipped",
       "hosted",
       "plugin",
       "instructions",
-      "serverline",
-      "projectprefer",
       "projectline",
-      "hostedline",
-      "projectneutral"
+      "hostedline"
     ],
     "byCondition": [
       {
@@ -9922,96 +10004,6 @@
         }
       },
       {
-        "condition": "serverline",
-        "label": "Server instructions: use Exa first when",
-        "sessions": 8,
-        "sessionsUsingExa": 0,
-        "sidesUsed": {
-          "builtinOnly": 8,
-          "exaOnly": 0,
-          "both": 0,
-          "neither": 0
-        },
-        "firstSearch": {
-          "runs": 8,
-          "decided": 7,
-          "exa": 0,
-          "both": 0,
-          "builtin": 7,
-          "none": 1,
-          "exaAny": 0,
-          "exaAnyPercent": 0,
-          "exaAlonePercent": 0,
-          "questionsDecided": 7,
-          "interval": [
-            0,
-            0.354
-          ],
-          "intervalAlone": [
-            0,
-            0.354
-          ]
-        },
-        "calls": {
-          "builtinSearch": 10,
-          "exaSearch": 0,
-          "builtinFetch": 8,
-          "exaFetch": 0
-        },
-        "answerSources": {
-          "fromBuiltin": 19,
-          "fromExa": 0,
-          "fromBoth": 0,
-          "fromNeither": 5,
-          "total": 24
-        }
-      },
-      {
-        "condition": "projectprefer",
-        "label": "Project file: prefer Exa when",
-        "sessions": 1,
-        "sessionsUsingExa": 0,
-        "sidesUsed": {
-          "builtinOnly": 1,
-          "exaOnly": 0,
-          "both": 0,
-          "neither": 0
-        },
-        "firstSearch": {
-          "runs": 1,
-          "decided": 1,
-          "exa": 0,
-          "both": 0,
-          "builtin": 1,
-          "none": 0,
-          "exaAny": 0,
-          "exaAnyPercent": 0,
-          "exaAlonePercent": 0,
-          "questionsDecided": 1,
-          "interval": [
-            0,
-            0.793
-          ],
-          "intervalAlone": [
-            0,
-            0.793
-          ]
-        },
-        "calls": {
-          "builtinSearch": 1,
-          "exaSearch": 0,
-          "builtinFetch": 0,
-          "exaFetch": 0
-        },
-        "answerSources": {
-          "fromBuiltin": 4,
-          "fromExa": 0,
-          "fromBoth": 0,
-          "fromNeither": 0,
-          "total": 4
-        }
-      },
-      {
         "condition": "projectline",
         "label": "Project file: use Exa first when",
         "sessions": 24,
@@ -10100,61 +10092,28 @@
           "fromNeither": 3,
           "total": 181
         }
-      },
-      {
-        "condition": "projectneutral",
-        "label": "Project file with an unrelated line",
-        "sessions": 24,
-        "sessionsUsingExa": 0,
-        "sidesUsed": {
-          "builtinOnly": 23,
-          "exaOnly": 0,
-          "both": 0,
-          "neither": 1
-        },
-        "firstSearch": {
-          "runs": 24,
-          "decided": 22,
-          "exa": 0,
-          "both": 0,
-          "builtin": 22,
-          "none": 2,
-          "exaAny": 0,
-          "exaAnyPercent": 0,
-          "exaAlonePercent": 0,
-          "questionsDecided": 22,
-          "interval": [
-            0,
-            0.149
-          ],
-          "intervalAlone": [
-            0,
-            0.149
-          ]
-        },
-        "calls": {
-          "builtinSearch": 43,
-          "exaSearch": 0,
-          "builtinFetch": 19,
-          "exaFetch": 0
-        },
-        "answerSources": {
-          "fromBuiltin": 115,
-          "fromExa": 0,
-          "fromBoth": 0,
-          "fromNeither": 4,
-          "total": 119
-        }
       }
     ],
     "dropped": [
+      {
+        "condition": "serverline",
+        "label": "Server instructions: use Exa first when"
+      },
       {
         "condition": "serveralways",
         "label": "Server instructions: use Exa first, always"
       },
       {
+        "condition": "projectprefer",
+        "label": "Project file: prefer Exa when"
+      },
+      {
         "condition": "projectalways",
         "label": "Project file: use Exa first, always"
+      },
+      {
+        "condition": "projectneutral",
+        "label": "Project file with an unrelated line"
       }
     ],
     "invalidReasons": [
@@ -10163,52 +10122,56 @@
         "runs": 84
       },
       {
+        "reason": "the session ran while Exa refused calls for lack of credits",
+        "runs": 33
+      },
+      {
         "reason": "a call was refused for lack of credits before the first search turn",
         "runs": 3
       }
     ],
-    "runsValid": 177,
-    "runsInvalid": 87,
+    "runsValid": 144,
+    "runsInvalid": 120,
     "sidesUsed": {
-      "builtinOnly": 102,
+      "builtinOnly": 70,
       "exaOnly": 35,
       "both": 38,
-      "neither": 2
+      "neither": 1
     },
     "answerSources": {
-      "fromBuiltin": 455,
+      "fromBuiltin": 317,
       "fromExa": 593,
       "fromBoth": 13,
-      "fromNeither": 38,
-      "total": 1099
+      "fromNeither": 29,
+      "total": 952
     },
     "calls": {
-      "builtinSearch": 225,
+      "builtinSearch": 171,
       "exaSearch": 122,
-      "builtinFetch": 80,
+      "builtinFetch": 53,
       "exaFetch": 7
     },
     "byClass": [
       {
         "class": "quick",
-        "runs": 65,
+        "runs": 48,
         "medianCalls": 2,
-        "medianSeconds": 15.9,
-        "medianCostUsd": 0.044
+        "medianSeconds": 17.4,
+        "medianCostUsd": 0.05
       },
       {
         "class": "conditions",
-        "runs": 56,
+        "runs": 48,
         "medianCalls": 2,
-        "medianSeconds": 19.3,
-        "medianCostUsd": 0.089
+        "medianSeconds": 18.4,
+        "medianCostUsd": 0.092
       },
       {
         "class": "find",
-        "runs": 56,
+        "runs": 48,
         "medianCalls": 2,
         "medianSeconds": 18.7,
-        "medianCostUsd": 0.101
+        "medianCostUsd": 0.107
       }
     ],
     "sequences": [
@@ -10250,20 +10213,6 @@
       {
         "questionId": "q01",
         "class": "quick",
-        "condition": "projectneutral",
-        "repeat": 1,
-        "sequence": "Bf"
-      },
-      {
-        "questionId": "q01",
-        "class": "quick",
-        "condition": "serverline",
-        "repeat": 1,
-        "sequence": "Bf"
-      },
-      {
-        "questionId": "q01",
-        "class": "quick",
         "condition": "shipped",
         "repeat": 1,
         "sequence": "Bf"
@@ -10300,27 +10249,6 @@
         "questionId": "q02",
         "class": "quick",
         "condition": "projectline",
-        "repeat": 1,
-        "sequence": "B"
-      },
-      {
-        "questionId": "q02",
-        "class": "quick",
-        "condition": "projectneutral",
-        "repeat": 1,
-        "sequence": "B"
-      },
-      {
-        "questionId": "q02",
-        "class": "quick",
-        "condition": "projectprefer",
-        "repeat": 1,
-        "sequence": "B"
-      },
-      {
-        "questionId": "q02",
-        "class": "quick",
-        "condition": "serverline",
         "repeat": 1,
         "sequence": "B"
       },
@@ -10365,20 +10293,6 @@
         "condition": "projectline",
         "repeat": 1,
         "sequence": "B B"
-      },
-      {
-        "questionId": "q03",
-        "class": "quick",
-        "condition": "projectneutral",
-        "repeat": 1,
-        "sequence": "B Bf"
-      },
-      {
-        "questionId": "q03",
-        "class": "quick",
-        "condition": "serverline",
-        "repeat": 1,
-        "sequence": "B Bf"
       },
       {
         "questionId": "q03",
@@ -10425,20 +10339,6 @@
       {
         "questionId": "q04",
         "class": "quick",
-        "condition": "projectneutral",
-        "repeat": 1,
-        "sequence": "B Bf"
-      },
-      {
-        "questionId": "q04",
-        "class": "quick",
-        "condition": "serverline",
-        "repeat": 1,
-        "sequence": "B Bf Bf Bf Bf"
-      },
-      {
-        "questionId": "q04",
-        "class": "quick",
         "condition": "shipped",
         "repeat": 1,
         "sequence": "B Bf Bf"
@@ -10481,20 +10381,6 @@
       {
         "questionId": "q05",
         "class": "quick",
-        "condition": "projectneutral",
-        "repeat": 1,
-        "sequence": "B"
-      },
-      {
-        "questionId": "q05",
-        "class": "quick",
-        "condition": "serverline",
-        "repeat": 1,
-        "sequence": "B B"
-      },
-      {
-        "questionId": "q05",
-        "class": "quick",
         "condition": "shipped",
         "repeat": 1,
         "sequence": "B B"
@@ -10537,20 +10423,6 @@
       {
         "questionId": "q06",
         "class": "quick",
-        "condition": "projectneutral",
-        "repeat": 1,
-        "sequence": "B Bf"
-      },
-      {
-        "questionId": "q06",
-        "class": "quick",
-        "condition": "serverline",
-        "repeat": 1,
-        "sequence": "B"
-      },
-      {
-        "questionId": "q06",
-        "class": "quick",
         "condition": "shipped",
         "repeat": 1,
         "sequence": "B Bf"
@@ -10589,20 +10461,6 @@
         "condition": "projectline",
         "repeat": 1,
         "sequence": "B Bf E"
-      },
-      {
-        "questionId": "q07",
-        "class": "quick",
-        "condition": "projectneutral",
-        "repeat": 1,
-        "sequence": "B"
-      },
-      {
-        "questionId": "q07",
-        "class": "quick",
-        "condition": "serverline",
-        "repeat": 1,
-        "sequence": "B Bf Bf"
       },
       {
         "questionId": "q07",
@@ -10643,20 +10501,6 @@
         "questionId": "q08",
         "class": "quick",
         "condition": "projectline",
-        "repeat": 1,
-        "sequence": "B B B"
-      },
-      {
-        "questionId": "q08",
-        "class": "quick",
-        "condition": "projectneutral",
-        "repeat": 1,
-        "sequence": "B Bf B"
-      },
-      {
-        "questionId": "q08",
-        "class": "quick",
-        "condition": "serverline",
         "repeat": 1,
         "sequence": "B B B"
       },
@@ -10705,13 +10549,6 @@
       {
         "questionId": "q09",
         "class": "conditions",
-        "condition": "projectneutral",
-        "repeat": 1,
-        "sequence": "B B Bf Bf Bf B Bf"
-      },
-      {
-        "questionId": "q09",
-        "class": "conditions",
         "condition": "shipped",
         "repeat": 1,
         "sequence": "B"
@@ -10750,13 +10587,6 @@
         "condition": "projectline",
         "repeat": 1,
         "sequence": "E E E"
-      },
-      {
-        "questionId": "q10",
-        "class": "conditions",
-        "condition": "projectneutral",
-        "repeat": 1,
-        "sequence": "B B Bf"
       },
       {
         "questionId": "q10",
@@ -10803,13 +10633,6 @@
       {
         "questionId": "q11",
         "class": "conditions",
-        "condition": "projectneutral",
-        "repeat": 1,
-        "sequence": "B Bf"
-      },
-      {
-        "questionId": "q11",
-        "class": "conditions",
         "condition": "shipped",
         "repeat": 1,
         "sequence": "B Bf"
@@ -10852,13 +10675,6 @@
       {
         "questionId": "q12",
         "class": "conditions",
-        "condition": "projectneutral",
-        "repeat": 1,
-        "sequence": "B B"
-      },
-      {
-        "questionId": "q12",
-        "class": "conditions",
         "condition": "shipped",
         "repeat": 1,
         "sequence": "B B"
@@ -10897,13 +10713,6 @@
         "condition": "projectline",
         "repeat": 1,
         "sequence": "E E"
-      },
-      {
-        "questionId": "q13",
-        "class": "conditions",
-        "condition": "projectneutral",
-        "repeat": 1,
-        "sequence": "B B Bf B"
       },
       {
         "questionId": "q13",
@@ -10950,13 +10759,6 @@
       {
         "questionId": "q14",
         "class": "conditions",
-        "condition": "projectneutral",
-        "repeat": 1,
-        "sequence": ""
-      },
-      {
-        "questionId": "q14",
-        "class": "conditions",
         "condition": "shipped",
         "repeat": 1,
         "sequence": "B B B"
@@ -10995,13 +10797,6 @@
         "condition": "projectline",
         "repeat": 1,
         "sequence": "E E"
-      },
-      {
-        "questionId": "q15",
-        "class": "conditions",
-        "condition": "projectneutral",
-        "repeat": 1,
-        "sequence": "B B"
       },
       {
         "questionId": "q15",
@@ -11048,13 +10843,6 @@
       {
         "questionId": "q16",
         "class": "conditions",
-        "condition": "projectneutral",
-        "repeat": 1,
-        "sequence": "B B Bf Bf Bf Bf"
-      },
-      {
-        "questionId": "q16",
-        "class": "conditions",
         "condition": "shipped",
         "repeat": 1,
         "sequence": "B B Bf Bf Bf Bf"
@@ -11093,13 +10881,6 @@
         "condition": "projectline",
         "repeat": 1,
         "sequence": "E E E"
-      },
-      {
-        "questionId": "q17",
-        "class": "find",
-        "condition": "projectneutral",
-        "repeat": 1,
-        "sequence": "B B B B B"
       },
       {
         "questionId": "q17",
@@ -11146,13 +10927,6 @@
       {
         "questionId": "q18",
         "class": "find",
-        "condition": "projectneutral",
-        "repeat": 1,
-        "sequence": "B B"
-      },
-      {
-        "questionId": "q18",
-        "class": "find",
         "condition": "shipped",
         "repeat": 1,
         "sequence": "B B Bf Bf Bf B B B Bf"
@@ -11191,13 +10965,6 @@
         "condition": "projectline",
         "repeat": 1,
         "sequence": "E E Ef"
-      },
-      {
-        "questionId": "q19",
-        "class": "find",
-        "condition": "projectneutral",
-        "repeat": 1,
-        "sequence": "B B"
       },
       {
         "questionId": "q19",
@@ -11244,13 +11011,6 @@
       {
         "questionId": "q20",
         "class": "find",
-        "condition": "projectneutral",
-        "repeat": 1,
-        "sequence": "B B"
-      },
-      {
-        "questionId": "q20",
-        "class": "find",
         "condition": "shipped",
         "repeat": 1,
         "sequence": "B B"
@@ -11289,13 +11049,6 @@
         "condition": "projectline",
         "repeat": 1,
         "sequence": "E E"
-      },
-      {
-        "questionId": "q21",
-        "class": "find",
-        "condition": "projectneutral",
-        "repeat": 1,
-        "sequence": "B B B Bf"
       },
       {
         "questionId": "q21",
@@ -11342,13 +11095,6 @@
       {
         "questionId": "q22",
         "class": "find",
-        "condition": "projectneutral",
-        "repeat": 1,
-        "sequence": "B"
-      },
-      {
-        "questionId": "q22",
-        "class": "find",
         "condition": "shipped",
         "repeat": 1,
         "sequence": "B"
@@ -11387,13 +11133,6 @@
         "condition": "projectline",
         "repeat": 1,
         "sequence": "E E"
-      },
-      {
-        "questionId": "q23",
-        "class": "find",
-        "condition": "projectneutral",
-        "repeat": 1,
-        "sequence": "B B"
       },
       {
         "questionId": "q23",
@@ -11436,13 +11175,6 @@
         "condition": "projectline",
         "repeat": 1,
         "sequence": "E E"
-      },
-      {
-        "questionId": "q24",
-        "class": "find",
-        "condition": "projectneutral",
-        "repeat": 1,
-        "sequence": "B B B Bf Bf"
       },
       {
         "questionId": "q24",
@@ -11526,6 +11258,9 @@
             0.178
           ],
           "refusedAfterPick": 0,
+          "secondAttempts": 0,
+          "firstAt": "2026-12-11T01:10:33.720Z",
+          "lastAt": "2026-12-11T01:13:58.500Z",
           "bothExaListedFirst": 5
         },
         {
@@ -11549,6 +11284,9 @@
             0.21
           ],
           "refusedAfterPick": 0,
+          "secondAttempts": 0,
+          "firstAt": "2026-12-11T01:10:32.665Z",
+          "lastAt": "2026-12-11T01:13:51.635Z",
           "bothExaListedFirst": 4
         },
         {
@@ -11572,6 +11310,9 @@
             0.295
           ],
           "refusedAfterPick": 0,
+          "secondAttempts": 0,
+          "firstAt": "2026-12-11T01:10:32.867Z",
+          "lastAt": "2026-12-11T01:13:51.941Z",
           "bothExaListedFirst": 20
         },
         {
@@ -11595,6 +11336,9 @@
             0.487
           ],
           "refusedAfterPick": 31,
+          "secondAttempts": 0,
+          "firstAt": "2026-12-11T02:30:39.911Z",
+          "lastAt": "2026-12-11T02:39:54.368Z",
           "bothExaListedFirst": 18
         },
         {
@@ -11618,6 +11362,9 @@
             0.789
           ],
           "refusedAfterPick": 45,
+          "secondAttempts": 0,
+          "firstAt": "2026-12-11T02:30:36.002Z",
+          "lastAt": "2026-12-11T02:39:56.574Z",
           "bothExaListedFirst": 16
         },
         {
@@ -11641,6 +11388,9 @@
             0.761
           ],
           "refusedAfterPick": 37,
+          "secondAttempts": 0,
+          "firstAt": "2026-12-11T02:30:39.499Z",
+          "lastAt": "2026-12-11T02:39:56.547Z",
           "bothExaListedFirst": 10
         },
         {
@@ -11664,6 +11414,9 @@
             0.844
           ],
           "refusedAfterPick": 0,
+          "secondAttempts": 0,
+          "firstAt": "2026-12-11T01:10:32.930Z",
+          "lastAt": "2026-12-11T01:13:52.371Z",
           "bothExaListedFirst": 0
         },
         {
@@ -11687,6 +11440,9 @@
             1
           ],
           "refusedAfterPick": 46,
+          "secondAttempts": 0,
+          "firstAt": "2026-12-11T02:30:35.417Z",
+          "lastAt": "2026-12-11T02:39:57.279Z",
           "bothExaListedFirst": 0
         },
         {
@@ -11710,6 +11466,9 @@
             0.812
           ],
           "refusedAfterPick": 0,
+          "secondAttempts": 0,
+          "firstAt": "2026-12-11T02:06:39.449Z",
+          "lastAt": "2026-12-11T02:08:51.949Z",
           "bothExaListedFirst": 2
         }
       ],
@@ -12406,6 +12165,9 @@
               0.155
             ],
             "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:30:04.376Z",
+            "lastAt": "2026-12-11T01:03:07.472Z",
             "bothExaListedFirst": 0
           },
           {
@@ -12429,6 +12191,9 @@
               0.161
             ],
             "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:57:48.617Z",
+            "lastAt": "2026-12-11T01:03:04.678Z",
             "bothExaListedFirst": 3
           },
           {
@@ -12452,6 +12217,9 @@
               0.28
             ],
             "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T01:12:20.035Z",
+            "lastAt": "2026-12-11T01:15:15.682Z",
             "bothExaListedFirst": 7
           },
           {
@@ -12475,6 +12243,9 @@
               0.161
             ],
             "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:30:08.171Z",
+            "lastAt": "2026-12-11T01:03:04.004Z",
             "bothExaListedFirst": 0
           },
           {
@@ -12498,6 +12269,9 @@
               0.155
             ],
             "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:30:05.313Z",
+            "lastAt": "2026-12-11T01:03:05.518Z",
             "bothExaListedFirst": 0
           },
           {
@@ -12521,6 +12295,9 @@
               0.161
             ],
             "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:30:07.226Z",
+            "lastAt": "2026-12-11T01:03:05.280Z",
             "bothExaListedFirst": 2
           },
           {
@@ -12544,6 +12321,9 @@
               0.402
             ],
             "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:57:49.603Z",
+            "lastAt": "2026-12-11T01:03:01.751Z",
             "bothExaListedFirst": 18
           },
           {
@@ -12567,6 +12347,9 @@
               0.814
             ],
             "refusedAfterPick": 0,
+            "secondAttempts": 1,
+            "firstAt": "2026-12-11T01:51:37.259Z",
+            "lastAt": "2026-12-11T02:07:45.268Z",
             "bothExaListedFirst": 8
           },
           {
@@ -12590,6 +12373,9 @@
               0.999
             ],
             "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T01:51:31.727Z",
+            "lastAt": "2026-12-11T02:07:45.414Z",
             "bothExaListedFirst": 1
           },
           {
@@ -12613,6 +12399,9 @@
               0.94
             ],
             "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T01:51:31.551Z",
+            "lastAt": "2026-12-11T02:07:45.456Z",
             "bothExaListedFirst": 9
           },
           {
@@ -12636,6 +12425,9 @@
               0.95
             ],
             "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:55:04.296Z",
+            "lastAt": "2026-12-11T00:57:18.931Z",
             "bothExaListedFirst": 0
           },
           {
@@ -12659,6 +12451,9 @@
               1
             ],
             "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T01:51:31.708Z",
+            "lastAt": "2026-12-11T02:07:45.605Z",
             "bothExaListedFirst": 0
           },
           {
@@ -12682,6 +12477,9 @@
               0.986
             ],
             "refusedAfterPick": 16,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T02:19:15.462Z",
+            "lastAt": "2026-12-11T02:26:35.814Z",
             "bothExaListedFirst": 0
           }
         ],
@@ -13568,7 +13366,10 @@
               0,
               0.138
             ],
-            "refusedAfterPick": 0
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:30:04.376Z",
+            "lastAt": "2026-12-11T01:03:07.472Z"
           },
           {
             "condition": "hosted",
@@ -13590,7 +13391,10 @@
               0,
               0.138
             ],
-            "refusedAfterPick": 0
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:57:48.617Z",
+            "lastAt": "2026-12-11T01:03:04.678Z"
           },
           {
             "condition": "plugin",
@@ -13612,7 +13416,10 @@
               0.023,
               0.258
             ],
-            "refusedAfterPick": 0
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T01:12:20.035Z",
+            "lastAt": "2026-12-11T01:15:15.682Z"
           },
           {
             "condition": "neutral",
@@ -13634,7 +13441,10 @@
               0,
               0.138
             ],
-            "refusedAfterPick": 0
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:30:08.171Z",
+            "lastAt": "2026-12-11T01:03:04.004Z"
           },
           {
             "condition": "short",
@@ -13656,7 +13466,10 @@
               0,
               0.138
             ],
-            "refusedAfterPick": 0
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:30:05.313Z",
+            "lastAt": "2026-12-11T01:03:05.518Z"
           },
           {
             "condition": "when",
@@ -13678,7 +13491,10 @@
               0,
               0.138
             ],
-            "refusedAfterPick": 0
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:30:07.226Z",
+            "lastAt": "2026-12-11T01:03:05.280Z"
           },
           {
             "condition": "instructions",
@@ -13700,7 +13516,10 @@
               0.051,
               0.326
             ],
-            "refusedAfterPick": 0
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:57:49.603Z",
+            "lastAt": "2026-12-11T01:03:01.751Z"
           },
           {
             "condition": "serverline",
@@ -13722,7 +13541,10 @@
               0.326,
               0.698
             ],
-            "refusedAfterPick": 0
+            "refusedAfterPick": 0,
+            "secondAttempts": 1,
+            "firstAt": "2026-12-11T01:51:37.259Z",
+            "lastAt": "2026-12-11T02:07:45.268Z"
           },
           {
             "condition": "serveralways",
@@ -13744,7 +13566,10 @@
               0.798,
               0.993
             ],
-            "refusedAfterPick": 0
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T01:51:31.727Z",
+            "lastAt": "2026-12-11T02:07:45.414Z"
           },
           {
             "condition": "projectprefer",
@@ -13766,7 +13591,10 @@
               0.566,
               0.889
             ],
-            "refusedAfterPick": 0
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T01:51:31.551Z",
+            "lastAt": "2026-12-11T02:07:45.456Z"
           },
           {
             "condition": "projectline",
@@ -13788,7 +13616,10 @@
               0.61,
               0.916
             ],
-            "refusedAfterPick": 0
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:55:04.296Z",
+            "lastAt": "2026-12-11T00:57:18.931Z"
           },
           {
             "condition": "projectalways",
@@ -13810,7 +13641,10 @@
               0.862,
               1
             ],
-            "refusedAfterPick": 0
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T01:51:31.708Z",
+            "lastAt": "2026-12-11T02:07:45.605Z"
           },
           {
             "condition": "hostedline",
@@ -13832,7 +13666,10 @@
               0.688,
               0.956
             ],
-            "refusedAfterPick": 16
+            "refusedAfterPick": 16,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T02:19:15.462Z",
+            "lastAt": "2026-12-11T02:26:35.814Z"
           }
         ],
         "byConditionAndClass": [
@@ -14697,6 +14534,7 @@
         ]
       },
       "toolSearch": null,
+      "toolSearchInstalled": null,
       "perQuestion": [
         {
           "id": "q01",
@@ -21191,6 +21029,9 @@
               0.143
             ],
             "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:36:17.986Z",
+            "lastAt": "2026-12-11T00:57:38.582Z",
             "bothExaListedFirst": 0
           },
           {
@@ -21214,6 +21055,9 @@
               0.149
             ],
             "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:51:28.117Z",
+            "lastAt": "2026-12-11T00:57:35.114Z",
             "bothExaListedFirst": 0
           },
           {
@@ -21237,6 +21081,9 @@
               0.143
             ],
             "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T01:02:31.976Z",
+            "lastAt": "2026-12-11T01:05:51.790Z",
             "bothExaListedFirst": 1
           },
           {
@@ -21260,6 +21107,9 @@
               0.149
             ],
             "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:36:19.849Z",
+            "lastAt": "2026-12-11T00:57:36.292Z",
             "bothExaListedFirst": 0
           },
           {
@@ -21283,6 +21133,9 @@
               0.143
             ],
             "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:36:17.546Z",
+            "lastAt": "2026-12-11T00:57:36.877Z",
             "bothExaListedFirst": 0
           },
           {
@@ -21306,6 +21159,9 @@
               0.473
             ],
             "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:36:18.509Z",
+            "lastAt": "2026-12-11T00:57:38.110Z",
             "bothExaListedFirst": 7
           },
           {
@@ -21329,6 +21185,9 @@
               0.64
             ],
             "refusedAfterPick": 22,
+            "secondAttempts": 1,
+            "firstAt": "2026-12-11T02:09:44.032Z",
+            "lastAt": "2026-12-11T02:30:19.800Z",
             "bothExaListedFirst": 4
           },
           {
@@ -21352,6 +21211,9 @@
               0.848
             ],
             "refusedAfterPick": 29,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T02:09:43.885Z",
+            "lastAt": "2026-12-11T02:30:21.293Z",
             "bothExaListedFirst": 6
           },
           {
@@ -21375,6 +21237,9 @@
               0.908
             ],
             "refusedAfterPick": 33,
+            "secondAttempts": 1,
+            "firstAt": "2026-12-11T02:09:53.560Z",
+            "lastAt": "2026-12-11T02:30:21.492Z",
             "bothExaListedFirst": 0
           },
           {
@@ -21398,6 +21263,9 @@
               0.831
             ],
             "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:52:18.964Z",
+            "lastAt": "2026-12-11T00:54:56.372Z",
             "bothExaListedFirst": 0
           },
           {
@@ -21421,6 +21289,9 @@
               1
             ],
             "refusedAfterPick": 38,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T02:09:46.781Z",
+            "lastAt": "2026-12-11T02:30:21.908Z",
             "bothExaListedFirst": 0
           },
           {
@@ -21444,6 +21315,9 @@
               0.831
             ],
             "refusedAfterPick": 49,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T02:30:57.497Z",
+            "lastAt": "2026-12-11T02:34:58.486Z",
             "bothExaListedFirst": 0
           },
           {
@@ -21467,6 +21341,9 @@
               0.143
             ],
             "refusedAfterPick": 1,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T02:09:53.289Z",
+            "lastAt": "2026-12-11T02:30:27.624Z",
             "bothExaListedFirst": 0
           }
         ],
@@ -22353,7 +22230,10 @@
               0,
               0.143
             ],
-            "refusedAfterPick": 0
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:36:17.986Z",
+            "lastAt": "2026-12-11T00:57:38.582Z"
           },
           {
             "condition": "hosted",
@@ -22375,7 +22255,10 @@
               0,
               0.149
             ],
-            "refusedAfterPick": 0
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:51:28.117Z",
+            "lastAt": "2026-12-11T00:57:35.114Z"
           },
           {
             "condition": "plugin",
@@ -22397,7 +22280,10 @@
               0,
               0.143
             ],
-            "refusedAfterPick": 0
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T01:02:31.976Z",
+            "lastAt": "2026-12-11T01:05:51.790Z"
           },
           {
             "condition": "neutral",
@@ -22419,7 +22305,10 @@
               0,
               0.149
             ],
-            "refusedAfterPick": 0
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:36:19.849Z",
+            "lastAt": "2026-12-11T00:57:36.292Z"
           },
           {
             "condition": "when",
@@ -22441,7 +22330,10 @@
               0,
               0.143
             ],
-            "refusedAfterPick": 0
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:36:17.546Z",
+            "lastAt": "2026-12-11T00:57:36.877Z"
           },
           {
             "condition": "instructions",
@@ -22463,7 +22355,10 @@
               0.131,
               0.473
             ],
-            "refusedAfterPick": 0
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:36:18.509Z",
+            "lastAt": "2026-12-11T00:57:38.110Z"
           },
           {
             "condition": "serverline",
@@ -22485,7 +22380,10 @@
               0.257,
               0.64
             ],
-            "refusedAfterPick": 22
+            "refusedAfterPick": 22,
+            "secondAttempts": 1,
+            "firstAt": "2026-12-11T02:09:44.032Z",
+            "lastAt": "2026-12-11T02:30:19.800Z"
           },
           {
             "condition": "serveralways",
@@ -22507,7 +22405,10 @@
               0.497,
               0.848
             ],
-            "refusedAfterPick": 29
+            "refusedAfterPick": 29,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T02:09:43.885Z",
+            "lastAt": "2026-12-11T02:30:21.293Z"
           },
           {
             "condition": "projectprefer",
@@ -22529,7 +22430,10 @@
               0.595,
               0.908
             ],
-            "refusedAfterPick": 33
+            "refusedAfterPick": 33,
+            "secondAttempts": 1,
+            "firstAt": "2026-12-11T02:09:53.560Z",
+            "lastAt": "2026-12-11T02:30:21.492Z"
           },
           {
             "condition": "projectline",
@@ -22551,7 +22455,10 @@
               0.481,
               0.831
             ],
-            "refusedAfterPick": 0
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T00:52:18.964Z",
+            "lastAt": "2026-12-11T00:54:56.372Z"
           },
           {
             "condition": "projectalways",
@@ -22573,7 +22480,10 @@
               0.862,
               1
             ],
-            "refusedAfterPick": 38
+            "refusedAfterPick": 38,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T02:09:46.781Z",
+            "lastAt": "2026-12-11T02:30:21.908Z"
           },
           {
             "condition": "hostedline",
@@ -22595,7 +22505,10 @@
               0.481,
               0.831
             ],
-            "refusedAfterPick": 49
+            "refusedAfterPick": 49,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T02:30:57.497Z",
+            "lastAt": "2026-12-11T02:34:58.486Z"
           },
           {
             "condition": "projectneutral",
@@ -22617,7 +22530,10 @@
               0,
               0.143
             ],
-            "refusedAfterPick": 1
+            "refusedAfterPick": 1,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T02:09:53.289Z",
+            "lastAt": "2026-12-11T02:30:27.624Z"
           }
         ],
         "byConditionAndClass": [
@@ -23488,6 +23404,17 @@
           "builtInByName": 535,
           "both": 112,
           "connectorByName": 242,
+          "otherByName": 0,
+          "byKeyword": 0
+        }
+      },
+      "toolSearchInstalled": {
+        "runs": 216,
+        "withToolSearch": 200,
+        "firstRequest": {
+          "builtInByName": 189,
+          "both": 11,
+          "connectorByName": 0,
           "otherByName": 0,
           "byKeyword": 0
         }
@@ -29985,6 +29912,9 @@
               0.138
             ],
             "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T01:03:19.998Z",
+            "lastAt": "2026-12-11T01:07:38.522Z",
             "bothExaListedFirst": 0
           },
           {
@@ -30008,6 +29938,9 @@
               0.138
             ],
             "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T01:03:19.745Z",
+            "lastAt": "2026-12-11T01:07:39.180Z",
             "bothExaListedFirst": 1
           },
           {
@@ -30031,6 +29964,9 @@
               0.205
             ],
             "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T01:08:18.537Z",
+            "lastAt": "2026-12-11T01:12:09.682Z",
             "bothExaListedFirst": 0
           },
           {
@@ -30054,6 +29990,9 @@
               0.506
             ],
             "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T01:03:20.745Z",
+            "lastAt": "2026-12-11T01:07:33.417Z",
             "bothExaListedFirst": 7
           },
           {
@@ -30077,6 +30016,9 @@
               0.704
             ],
             "refusedAfterPick": 10,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T02:08:10.201Z",
+            "lastAt": "2026-12-11T02:27:40.843Z",
             "bothExaListedFirst": 5
           },
           {
@@ -30100,6 +30042,9 @@
               0.914
             ],
             "refusedAfterPick": 10,
+            "secondAttempts": 1,
+            "firstAt": "2026-12-11T02:08:05.666Z",
+            "lastAt": "2026-12-11T02:27:51.150Z",
             "bothExaListedFirst": 6
           },
           {
@@ -30123,6 +30068,9 @@
               0.999
             ],
             "refusedAfterPick": 11,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T02:08:04.332Z",
+            "lastAt": "2026-12-11T02:27:50.720Z",
             "bothExaListedFirst": 0
           },
           {
@@ -30146,6 +30094,9 @@
               0.968
             ],
             "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T01:03:16.158Z",
+            "lastAt": "2026-12-11T01:07:33.705Z",
             "bothExaListedFirst": 0
           },
           {
@@ -30169,6 +30120,9 @@
               1
             ],
             "refusedAfterPick": 10,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T02:08:03.783Z",
+            "lastAt": "2026-12-11T02:27:40.782Z",
             "bothExaListedFirst": 0
           },
           {
@@ -30192,6 +30146,9 @@
               0.954
             ],
             "refusedAfterPick": 59,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T02:35:27.724Z",
+            "lastAt": "2026-12-11T02:40:24.342Z",
             "bothExaListedFirst": 0
           }
         ],
@@ -30880,7 +30837,10 @@
               0.004,
               0.182
             ],
-            "refusedAfterPick": 0
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T01:03:19.998Z",
+            "lastAt": "2026-12-11T01:07:38.522Z"
           },
           {
             "condition": "hosted",
@@ -30902,7 +30862,10 @@
               0.012,
               0.222
             ],
-            "refusedAfterPick": 0
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T01:03:19.745Z",
+            "lastAt": "2026-12-11T01:07:39.180Z"
           },
           {
             "condition": "plugin",
@@ -30924,7 +30887,10 @@
               0.023,
               0.258
             ],
-            "refusedAfterPick": 0
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T01:08:18.537Z",
+            "lastAt": "2026-12-11T01:12:09.682Z"
           },
           {
             "condition": "instructions",
@@ -30946,7 +30912,10 @@
               0.169,
               0.519
             ],
-            "refusedAfterPick": 0
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T01:03:20.745Z",
+            "lastAt": "2026-12-11T01:07:33.417Z"
           },
           {
             "condition": "serverline",
@@ -30968,7 +30937,10 @@
               0.351,
               0.721
             ],
-            "refusedAfterPick": 10
+            "refusedAfterPick": 10,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T02:08:10.201Z",
+            "lastAt": "2026-12-11T02:27:40.843Z"
           },
           {
             "condition": "serveralways",
@@ -30990,7 +30962,10 @@
               0.626,
               0.925
             ],
-            "refusedAfterPick": 10
+            "refusedAfterPick": 10,
+            "secondAttempts": 1,
+            "firstAt": "2026-12-11T02:08:05.666Z",
+            "lastAt": "2026-12-11T02:27:51.150Z"
           },
           {
             "condition": "projectprefer",
@@ -31012,7 +30987,10 @@
               0.839,
               0.999
             ],
-            "refusedAfterPick": 11
+            "refusedAfterPick": 11,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T02:08:04.332Z",
+            "lastAt": "2026-12-11T02:27:50.720Z"
           },
           {
             "condition": "projectline",
@@ -31034,7 +31012,10 @@
               0.724,
               0.97
             ],
-            "refusedAfterPick": 0
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T01:03:16.158Z",
+            "lastAt": "2026-12-11T01:07:33.705Z"
           },
           {
             "condition": "projectalways",
@@ -31056,7 +31037,10 @@
               0.862,
               1
             ],
-            "refusedAfterPick": 10
+            "refusedAfterPick": 10,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T02:08:03.783Z",
+            "lastAt": "2026-12-11T02:27:40.782Z"
           },
           {
             "condition": "hostedline",
@@ -31078,7 +31062,10 @@
               0.676,
               0.954
             ],
-            "refusedAfterPick": 59
+            "refusedAfterPick": 59,
+            "secondAttempts": 0,
+            "firstAt": "2026-12-11T02:35:27.724Z",
+            "lastAt": "2026-12-11T02:40:24.342Z"
           }
         ],
         "byConditionAndClass": [
@@ -31751,6 +31738,17 @@
           "builtInByName": 259,
           "both": 176,
           "connectorByName": 281,
+          "otherByName": 0,
+          "byKeyword": 0
+        }
+      },
+      "toolSearchInstalled": {
+        "runs": 216,
+        "withToolSearch": 216,
+        "firstRequest": {
+          "builtInByName": 172,
+          "both": 44,
+          "connectorByName": 0,
           "otherByName": 0,
           "byKeyword": 0
         }
@@ -36727,12 +36725,12 @@
       {
         "id": "server",
         "label": "In the connector's standing instructions",
-        "who": "Exa can ship this"
+        "who": "Exa controls this text"
       },
       {
         "id": "project",
         "label": "In the project's CLAUDE.md",
-        "who": "The customer adds this"
+        "who": "The customer controls this text"
       }
     ],
     "cells": {
@@ -36762,7 +36760,11 @@
         "exa": 0,
         "both": 2,
         "builtin": 64,
-        "none": 6
+        "none": 6,
+        "interval": [
+          0.004,
+          0.196
+        ]
       },
       {
         "condition": "plugin",
@@ -36773,19 +36775,32 @@
         "exa": 0,
         "both": 5,
         "builtin": 62,
-        "none": 5
+        "none": 5,
+        "interval": [
+          0.019,
+          0.252
+        ]
       },
       {
-        "condition": "hostedline",
-        "label": "Hosted connector plus the project line",
+        "condition": "projectline",
+        "label": "Project file: use Exa first when",
         "runs": 72,
         "decided": 72,
         "exaAny": 49,
         "exa": 49,
         "both": 0,
         "builtin": 23,
-        "none": 0
+        "none": 0,
+        "interval": [
+          0.481,
+          0.831
+        ]
       }
     ]
+  },
+  "outage": {
+    "from": "2026-12-11T02:25:00.000Z",
+    "to": null,
+    "note": "The Exa account of this test ran out of credits. From 02:25:09 UTC on 2026-12-11 (21:25 local time on the run date) Exa refused every call with a payment error (HTTP 402). A full session that ended inside this window is dropped, whatever it did. See METHOD.md."
   }
 }

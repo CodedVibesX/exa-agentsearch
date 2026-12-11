@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './env.mjs';
 import { countPicks, median, round } from './stats.mjs';
+import { loadOutage } from './outage.mjs';
 
 /** @param {string} name @param {string} fallback @returns {string} */
 function arg(name, fallback) {
@@ -60,7 +61,7 @@ function orderConditions(metaConditions) {
 
 /**
  * The layout file: which conditions test the same text in two places, and which rows lead the page.
- * @returns {{ texts: any[], places: any[], cells: Record<string, Record<string, string>>, headline: { arm: string, rows: string[], fallbackRows: string[] } } | null}
+ * @returns {{ texts: any[], places: any[], cells: Record<string, Record<string, string>>, headline: { arm: string, candidates: string[][] } } | null}
  */
 function loadGrid() {
   const file = path.join(ROOT, 'conditions', 'grid.json');
@@ -69,6 +70,9 @@ function loadGrid() {
   for (const t of g.texts || []) t.text = t.file && fs.existsSync(path.join(ROOT, t.file)) ? fs.readFileSync(path.join(ROOT, t.file), 'utf8').trim() : '';
   return g;
 }
+
+/** The forms of the connector as a customer installs it, with no text written for this test. */
+const AS_INSTALLED = ['shipped', 'hosted', 'plugin'];
 
 const CLASS_LABELS = /** @type {Record<string, string>} */ ({ quick: 'Quick fact', conditions: 'Question with conditions', find: 'Find a list of companies' });
 
@@ -82,7 +86,15 @@ function pickTables(valid, conditions, classes, field) {
   return {
     byCondition: conditions.map((c) => {
       const rs = valid.filter((r) => r.condition === c.id);
-      const row = { condition: c.id, ...countPicks(rs, field), refusedAfterPick: rs.filter((r) => (r.exaRefused || 0) > 0).length };
+      const times = rs.map((r) => String(r.at || '')).filter(Boolean).sort();
+      const row = {
+        condition: c.id,
+        ...countPicks(rs, field),
+        refusedAfterPick: rs.filter((r) => (r.exaRefused || 0) > 0).length,
+        secondAttempts: rs.filter((r) => (r.attempt || 1) > 1).length,
+        firstAt: times[0] || '',
+        lastAt: times[times.length - 1] || '',
+      };
       // Inside a turn that held both, which search tool was written first. It decides nothing here; it is shown because it was once counted.
       return field === 'firstSearchSide' ? { ...row, bothExaListedFirst: rs.filter((r) => r.firstSearchSide === 'both' && r.firstSearchListed === 'exa').length } : row;
     }),
@@ -159,6 +171,8 @@ export function buildArm(label, runs, questionFile) {
     firstSearch: pickTables(valid, conditions, classes, 'firstSearchSide'),
     firstWeb: pickTables(valid, conditions, classes, 'firstWebSide'),
     toolSearch: (runs.meta.toolset || 'web') === 'default' ? toolSearchUse(valid) : null,
+    // the same, for the three forms of the connector as installed: no text of this test is in play there
+    toolSearchInstalled: (runs.meta.toolset || 'web') === 'default' ? toolSearchUse(valid.filter((r) => AS_INSTALLED.includes(r.condition))) : null,
     perQuestion: questionFile.questions.map((q) => ({
       id: q.id,
       class: q.class,
@@ -291,6 +305,7 @@ export function buildSummary(first, full, replication, questionFile, arms = []) 
     const withSessions = byCondition.filter((/** @type {any} */ r) => r.sessions > 0);
     summary.full = {
       label: full.meta.label || '',
+      title: (full.meta.toolset || 'web') === 'default' ? ARM_TITLES.deferred : ARM_TITLES.main,
       model: full.meta.model || '',
       conditions: withSessions.map((/** @type {any} */ r) => r.condition),
       byCondition: withSessions,
@@ -334,19 +349,23 @@ export function buildSummary(first, full, replication, questionFile, arms = []) 
     summary.grid = { texts: grid.texts, places: grid.places, cells: grid.cells };
     const armIndex = arms.findIndex((/** @type {any} */ a) => a.label === grid.headline.arm);
     const source = armIndex >= 0 ? arms[armIndex] : summary;
-    const hasRuns = (/** @type {string} */ id) => source.firstSearch.byCondition.some((/** @type {any} */ r) => r.condition === id && r.runs > 0);
-    const ids = grid.headline.rows.every(hasRuns) ? grid.headline.rows : grid.headline.fallbackRows.filter(hasRuns);
+    const rowOfSource = (/** @type {string} */ id) => source.firstSearch.byCondition.find((/** @type {any} */ r) => r.condition === id);
+    const hasRuns = (/** @type {string} */ id) => Boolean(rowOfSource(id) && rowOfSource(id).runs > 0);
+    const clean = (/** @type {string} */ id) => hasRuns(id) && rowOfSource(id).refusedAfterPick === 0;
+    const lists = grid.headline.candidates.filter((/** @type {string[]} */ ids) => ids.every(hasRuns));
+    const ids = lists.find((/** @type {string[]} */ l) => l.every(clean)) || lists[0] || [];
     summary.headline = {
       scope: armIndex >= 0 ? 'arms.' + armIndex : '',
-      title: armIndex >= 0 ? source.title : 'All four web tools in view',
+      title: armIndex >= 0 ? source.title : summary.title,
       toolset: armIndex >= 0 ? source.toolset : 'web',
-      rows: ids.map((id) => {
-        const r = source.firstSearch.byCondition.find((/** @type {any} */ x) => x.condition === id);
+      rows: ids.map((/** @type {string} */ id) => {
+        const r = rowOfSource(id);
         const c = knownConditions().find((x) => x.id === id) || { label: id };
-        return { condition: id, label: c.label, runs: r.runs, decided: r.decided, exaAny: r.exaAny, exa: r.exa, both: r.both, builtin: r.builtin, none: r.none };
+        return { condition: id, label: c.label, runs: r.runs, decided: r.decided, exaAny: r.exaAny, exa: r.exa, both: r.both, builtin: r.builtin, none: r.none, interval: r.interval };
       }),
     };
   }
+  summary.outage = loadOutage();
 
   if (replication) {
     const rv = replication.records.filter((r) => r.valid);
@@ -400,6 +419,12 @@ function armTables(out, arm, label, classLabel) {
     out.push('In the ' + both + ' runs where both were called at once, the Exa call was written first in ' + listed + '. Both calls leave before either result exists, so that order decides nothing and is not counted.');
     out.push('');
   }
+  out.push('When each wording ran, in UTC, first run to last run' + (arm.firstSearch.byCondition.some((/** @type {any} */ r) => r.secondAttempts > 0) ? ', and how many runs needed a second attempt because the first one gave no events' : '') + ':');
+  out.push('');
+  out.push('| What the agent was shown | First run | Last run | Second attempts | Refused after the pick |');
+  out.push('|---|---:|---:|---:|---:|');
+  for (const r of arm.firstSearch.byCondition) if (r.runs > 0) out.push('| ' + label(r.condition) + ' | ' + hm(r.firstAt) + ' | ' + hm(r.lastAt) + ' | ' + r.secondAttempts + ' | ' + r.refusedAfterPick + ' |');
+  out.push('');
   out.push('By kind of question:');
   out.push('');
   out.push('| What the agent was shown | Kind of question | Runs | No search call | Built in alone | Both at once | Exa alone | Exa in the first search turn |');
@@ -493,6 +518,11 @@ export function renderMarkdown(s) {
       out.push('In this tool set the agent sees only the names of the web tools until it loads one. ' + t.withToolSearch + ' of ' + t.runs + ' runs used the tool search step. Its first request asked by name for a built in tool alone in ' + t.firstRequest.builtInByName + ' runs, for a built in tool and a connector tool together in ' + t.firstRequest.both + ', for a connector tool alone in ' + t.firstRequest.connectorByName + ', for some other tool in ' + t.firstRequest.otherByName + ', and used keywords in ' + t.firstRequest.byKeyword + '.');
       out.push('');
     }
+    if (a.arm.toolSearchInstalled && a.arm.toolSearchInstalled.withToolSearch) {
+      const t = a.arm.toolSearchInstalled;
+      out.push('The same for the connector as installed (package, hosted connector, plugin), where no text of this test is in play: ' + t.withToolSearch + ' runs used the step. Built in tool alone by name: ' + t.firstRequest.builtInByName + '. Both together: ' + t.firstRequest.both + '. Connector tool alone: ' + t.firstRequest.connectorByName + '. Another tool: ' + t.firstRequest.otherByName + '. Keywords: ' + t.firstRequest.byKeyword + '.');
+      out.push('');
+    }
     armTables(out, a.arm, label, classLabel);
     if (a.arm === s) {
       out.push('When a page read counts too (the first turn that holds any web call). On quick facts the agent often reads a page it already knows and never searches.');
@@ -501,7 +531,7 @@ export function renderMarkdown(s) {
       out.push('|---|---:|---:|---:|---:|---:|');
       for (const r of s.firstWeb.byCondition) out.push('| ' + label(r.condition) + ' | ' + r.runs + ' | ' + r.none + ' | ' + r.builtin + ' | ' + r.both + ' | ' + r.exa + ' |');
       out.push('');
-      out.push('Text returned by a first search call, in characters. Built in search: median ' + nf(s.payload.builtin.medianChars) + ' over ' + nf(s.payload.builtin.calls) + ' calls. Exa search: median ' + nf(s.payload.exa.medianChars) + ' over ' + nf(s.payload.exa.calls) + ' calls.');
+      out.push('Text handed back by a first search call that returned before its run was stopped, in characters. Built in search: median ' + nf(s.payload.builtin.medianChars) + ' over ' + nf(s.payload.builtin.calls) + ' calls. Exa search: median ' + nf(s.payload.exa.medianChars) + ' over ' + nf(s.payload.exa.calls) + ' calls.');
       out.push('');
     }
   }
@@ -532,11 +562,54 @@ export function renderMarkdown(s) {
   return out.join('\n') + '\n';
 }
 
+/** @param {string} iso @returns {string} hours and minutes of a time stamp, in UTC */
+const hm = (iso) => (iso ? iso.slice(11, 16) : '');
+
 /**
- * The short results block that sits in the README between two marker lines.
+ * The first generated block of the README: the lead, the picture and the short table.
  * @param {any} s the summary @returns {string} markdown
  */
 export function renderReadmeBlock(s) {
+  const known = knownConditions();
+  const label = (/** @type {string} */ id) => (known.find((c) => c.id === id) || { label: id }).label;
+  const arms = allArms(s);
+  const arm = (/** @type {string} */ key) => (arms.find((a) => a.key === key) || { arm: null }).arm;
+  const def = arm('deferred');
+  /** @type {string[]} */
+  const out = [];
+  const h = s.headline;
+  if (h && h.rows.length) {
+    const said = h.rows.map((/** @type {any} */ r) => r.label + ': ' + r.exaAny + ' of ' + r.decided);
+    out.push('**Runs in which the agent called Exa in its first search turn. ' + said.join('. ') + '.**');
+    out.push('');
+    out.push('![' + (h.title + '. ' + said.join('. ')).replace(/[\[\]]/g, '') + '.](docs/card.png)');
+    out.push('');
+  }
+  out.push('A cell reads: runs in which Exa was called in the first search turn, of the runs that made a search call. "Alone" means the built in search was not called in that turn. Otherwise both were called at once.');
+  out.push('');
+  /** @type {{ title: string, arm: any }[]} */
+  const cols = [];
+  if (def) cols.push({ title: "Claude Code's default tool set", arm: def });
+  cols.push({ title: 'All four web tools in view', arm: s });
+  out.push('| What the agent was shown | ' + cols.map((c) => c.title).join(' | ') + ' |');
+  out.push('|---|' + cols.map(() => '---:').join('|') + '|');
+  for (const id of ['shipped', 'hosted', 'plugin', 'projectline', 'hostedline', 'projectneutral']) {
+    if (!cols.some((c) => rowOf(c.arm, id))) continue;
+    out.push('| ' + label(id) + ' | ' + cols.map((c) => split(rowOf(c.arm, id))).join(' | ') + ' |');
+  }
+  out.push('');
+  if (h && h.rows.length) {
+    out.push('95% intervals for the rows in bold (' + h.title + '), counting each question once: ' + h.rows.map((/** @type {any} */ r) => r.exaAny + ' of ' + r.decided + ' is ' + range(r.interval)).join(', ') + '.');
+  }
+  out.push(nf(s.meta.totalRuns) + ' runs on ' + s.meta.runDate + ' with Claude Code ' + s.meta.claudeCodeVersion + ', model `' + s.meta.model + '`' + (s.replication ? ', and `' + s.replication.model + '` as a second model' : '') + '.');
+  return out.join('\n');
+}
+
+/**
+ * The second generated block of the README: the two places grid, the replications and the housekeeping counts.
+ * @param {any} s the summary @returns {string} markdown
+ */
+export function renderReadmeCounts(s) {
   const known = knownConditions();
   const label = (/** @type {string} */ id) => (known.find((c) => c.id === id) || { label: id }).label;
   const arms = allArms(s);
@@ -549,97 +622,105 @@ export function renderReadmeBlock(s) {
   const fullRow = (/** @type {string} */ id) => (s.full && Array.isArray(s.full.byCondition) ? s.full.byCondition.find((/** @type {any} */ r) => r.condition === id) : null);
   /** @type {string[]} */
   const out = [];
-
-  const h = s.headline;
-  if (h && h.rows.length) {
-    const said = h.rows.map((/** @type {any} */ r) => r.label + ': ' + r.exaAny + ' of ' + r.decided);
-    out.push('**Runs in which the agent called Exa in its first search turn. ' + said.join('. ') + '.**');
-    out.push('');
-    out.push('![' + (h.title + '. ' + said.join('. ')).replace(/[\[\]]/g, '') + '.](docs/card.png)');
-    out.push('');
-  }
-  out.push(nf(s.meta.totalRuns) + ' runs on ' + s.meta.runDate + ' with Claude Code ' + s.meta.claudeCodeVersion + '. Model `' + s.meta.model + '`' + (rep ? ', and `' + rep.model + '` as a second model' : '') + '. A cell reads: runs in which Exa was called in the first search turn, of the runs that made a search call. "Alone" means the built in search was not called in that turn. Otherwise both were called at once.');
-  out.push('');
-
   /** @type {{ title: string, arm: any }[]} */
   const cols = [];
-  if (def) cols.push({ title: "Claude Code's default tool set", arm: def });
-  cols.push({ title: 'All four web tools in view', arm: main });
-  const table = (/** @type {string[]} */ ids) => {
-    out.push('| What the agent was shown | ' + cols.map((c) => c.title).join(' | ') + ' |');
-    out.push('|---|' + cols.map(() => '---:').join('|') + '|');
-    for (const id of ids) {
-      if (!cols.some((c) => rowOf(c.arm, id))) continue;
-      out.push('| ' + label(id) + ' | ' + cols.map((c) => split(rowOf(c.arm, id))).join(' | ') + ' |');
-    }
-    out.push('');
-  };
-  out.push('As installed, and with one line from the customer:');
-  out.push('');
-  table(['shipped', 'hosted', 'plugin', 'hostedline', 'projectneutral']);
+  if (def) cols.push({ title: 'default tool set', arm: def });
+  cols.push({ title: 'tools in view', arm: main });
 
   if (s.grid) {
     out.push('The same three texts in two places, word for word:');
     out.push('');
-    const heads = s.grid.places.flatMap((/** @type {any} */ p) => cols.map((c) => p.label + ', ' + (c.arm === main ? 'tools in view' : 'default tool set')));
+    const heads = s.grid.places.flatMap((/** @type {any} */ p) => cols.map((c) => p.label + ', ' + c.title));
     out.push('| Text | ' + heads.join(' | ') + ' |');
     out.push('|---|' + heads.map(() => '---:').join('|') + '|');
     for (const t of s.grid.texts) {
       out.push('| ' + t.label + ' | ' + s.grid.places.flatMap((/** @type {any} */ p) => cols.map((c) => split(rowOf(c.arm, s.grid.cells[p.id][t.id])))).join(' | ') + ' |');
     }
     out.push('');
+    // what each text did to quick facts, which two of the three texts leave to any search
+    const quick = (/** @type {any} */ a, /** @type {string} */ id) => {
+      const r = a ? a.firstSearch.byConditionAndClass.find((/** @type {any} */ x) => x.condition === id && x.class === 'quick') : null;
+      return r && r.decided ? r.exaAny + ' of ' + r.decided : 'not run';
+    };
+    out.push('Quick facts alone, in the same order of columns:');
+    out.push('');
+    out.push('| Text | ' + heads.join(' | ') + ' |');
+    out.push('|---|' + heads.map(() => '---:').join('|') + '|');
+    for (const t of s.grid.texts) {
+      out.push('| ' + t.label + ' | ' + s.grid.places.flatMap((/** @type {any} */ p) => cols.map((c) => quick(c.arm, s.grid.cells[p.id][t.id]))).join(' | ') + ' |');
+    }
+    out.push('');
   }
 
-  const keys = h && h.rows.length ? h.rows.map((/** @type {any} */ r) => r.condition) : ['shipped', 'hosted', 'projectline'];
-  const line = (/** @type {any} */ a) => keys.filter((/** @type {string} */ id) => rowOf(a, id)).map((/** @type {string} */ id) => label(id) + ': ' + split(rowOf(a, id))).join('. ');
+  const keys = ['hosted', 'plugin', 'projectline', 'hostedline'];
+  const line = (/** @type {any} */ a) => keys.filter((/** @type {string} */ id) => rowOf(a, id) && rowOf(a, id).runs > 0).map((/** @type {string} */ id) => label(id) + ': ' + split(rowOf(a, id))).join('. ');
   if (defB && line(defB)) out.push('- Second question set, rewritten by an outside reviewer, default tool set. ' + line(defB) + '.');
   if (setB && line(setB)) out.push('- Second question set, four web tools in view. ' + line(setB) + '.');
   if (rep && line(rep)) out.push('- Second model `' + rep.model + '`, four web tools in view. ' + line(rep) + '.');
   if (s.full) {
-    const parts = keys.map((/** @type {string} */ id) => [id, fullRow(id)]).filter((/** @type {any[]} */ x) => x[1]).map((/** @type {any[]} */ x) => label(x[0]) + ': ' + x[1].sessionsUsingExa + ' of ' + x[1].sessions);
+    const parts = ['shipped', ...keys].map((/** @type {string} */ id) => [id, fullRow(id)]).filter((/** @type {any[]} */ x) => x[1]).map((/** @type {any[]} */ x) => label(x[0]) + ': ' + x[1].sessionsUsingExa + ' of ' + x[1].sessions);
     if (parts.length) out.push('- Whole sessions, left to finish, four web tools in view: sessions that used Exa at any point. ' + parts.join('. ') + '.');
   }
   // The project line names two kinds of question and leaves quick facts to any search. What it did on each, in every arm.
-  const lineId = keys.includes('hostedline') ? 'hostedline' : 'projectline';
-  const kinds = arms
-    .map((a) => {
-      const rows = a.arm.firstSearch.byConditionAndClass.filter((/** @type {any} */ r) => r.condition === lineId);
-      if (rows.length === 0 || rows.every((/** @type {any} */ r) => r.runs === 0)) return null;
-      const quick = rows.find((/** @type {any} */ r) => r.class === 'quick');
-      const named = rows.filter((/** @type {any} */ r) => r.class !== 'quick');
-      const k = named.reduce((/** @type {number} */ n, /** @type {any} */ r) => n + r.exaAny, 0);
-      const d = named.reduce((/** @type {number} */ n, /** @type {any} */ r) => n + r.decided, 0);
-      return { title: a.title, named: k + ' of ' + d, quick: quick && quick.decided ? quick.exaAny + ' of ' + quick.decided : 'none searched' };
-    })
-    .filter(Boolean);
-  if (kinds.length) {
-    out.push('- ' + label(lineId) + ', by kind of question. The line names questions with conditions and requests for a list, and leaves quick facts to any search. ' + kinds.map((/** @type {any} */ k) => k.title + ': named kinds ' + k.named + ', quick facts ' + k.quick).join('. ') + '.');
+  for (const lineId of ['projectline', 'hostedline']) {
+    const kinds = arms
+      .map((a) => {
+        const rows = a.arm.firstSearch.byConditionAndClass.filter((/** @type {any} */ r) => r.condition === lineId);
+        if (rows.length === 0 || rows.every((/** @type {any} */ r) => r.runs === 0)) return null;
+        const quick = rows.find((/** @type {any} */ r) => r.class === 'quick');
+        const named = rows.filter((/** @type {any} */ r) => r.class !== 'quick');
+        const k = named.reduce((/** @type {number} */ n, /** @type {any} */ r) => n + r.exaAny, 0);
+        const d = named.reduce((/** @type {number} */ n, /** @type {any} */ r) => n + r.decided, 0);
+        return { title: a.title, named: k + ' of ' + d, quick: quick && quick.decided ? quick.exaAny + ' of ' + quick.decided : 'none searched' };
+      })
+      .filter(Boolean);
+    if (kinds.length) out.push('- ' + label(lineId) + ', by kind of question (named kinds are questions with conditions and requests for a list). ' + kinds.map((/** @type {any} */ k) => k.title + ': named kinds ' + k.named + ', quick facts ' + k.quick).join('. ') + '.');
   }
-  if (def && def.toolSearch && def.toolSearch.withToolSearch) {
-    out.push('- In the default tool set the agent sees tool names only until it loads a tool. Its first request to the tool search step asked by name for a built in tool alone in ' + def.toolSearch.firstRequest.builtInByName + ' of the ' + def.toolSearch.withToolSearch + ' runs that used that step (first question set).');
+  if (def && def.toolSearchInstalled && def.toolSearchInstalled.withToolSearch) {
+    const t = def.toolSearchInstalled;
+    out.push('- In the default tool set the agent sees tool names only until it loads a tool. With the connector as installed (package, hosted connector, plugin), its first request to the tool search step asked by name for a built in tool alone in ' + t.firstRequest.builtInByName + ' of the ' + t.withToolSearch + ' runs that used that step, and for a connector tool, alone or together with a built in tool, in ' + (t.firstRequest.connectorByName + t.firstRequest.both) + '.');
   }
   if (s.payload.builtin.medianChars != null && s.payload.exa.medianChars != null) {
-    out.push('- A first search call returned a median of ' + nf(Math.round(s.payload.builtin.medianChars)) + ' characters from the built in search (' + nf(s.payload.builtin.calls) + ' calls) and ' + nf(Math.round(s.payload.exa.medianChars)) + ' from Exa (' + nf(s.payload.exa.calls) + ' calls).');
+    out.push('- Text handed back by a first search call that returned before its run was stopped: a median of ' + nf(Math.round(s.payload.builtin.medianChars)) + ' characters from the built in search (' + nf(s.payload.builtin.calls) + ' calls) and ' + nf(Math.round(s.payload.exa.medianChars)) + ' from Exa (' + nf(s.payload.exa.calls) + ' calls).');
   }
-  if (s.meta.totalInvalid || s.meta.totalRefusedAfterPick) {
-    out.push('- The Exa account of this test ran out of credits late in the evening, and Exa refused calls from then on. ' + nf(s.meta.totalInvalid) + ' runs were dropped because a refusal came before the pick or inside a full session. In ' + nf(s.meta.totalRefusedAfterPick) + ' more runs the refusal came after the pick, so the pick counts. `METHOD.md` says which arms.');
+  // dropped runs and refusals, by arm
+  const facts = [...arms.map((a) => ({ title: a.title, f: a.arm === s ? s.meta : a.arm })), ...(s.full ? [{ title: 'Whole sessions', f: s.full }] : [])];
+  const touched = facts.filter((x) => (x.f.runsInvalid || 0) > 0 || (x.f.refusedAfterPick || 0) > 0);
+  if (touched.length) {
+    out.push('');
+    out.push('Runs dropped, and runs in which Exa refused a call for lack of credits after the pick was made (those keep their pick):');
+    out.push('');
+    out.push('| Arm | Valid runs | Dropped | Refused after the pick |');
+    out.push('|---|---:|---:|---:|');
+    for (const x of facts) out.push('| ' + x.title + ' | ' + nf(x.f.runsValid) + ' | ' + nf(x.f.runsInvalid || 0) + ' | ' + nf(x.f.refusedAfterPick || 0) + ' |');
+    out.push('');
+    out.push('`METHOD.md` gives the reason for every dropped run. Runs that made no search call are valid and are not in a cell: `RESULTS.md` has them, and every other count.');
+  } else {
+    out.push('- Runs that made no search call are not in a cell. `RESULTS.md` has them, and every other count.');
   }
-  out.push('- Runs that made no search call are not in a cell. `RESULTS.md` has them, and every other count.');
   return out.join('\n');
 }
 
-const README_START = '<!-- results:start -->';
-const README_END = '<!-- results:end -->';
+/**
+ * Puts a fresh generated block into the README text, between the two marker lines of that name.
+ * @param {string} readme @param {string} block @param {string} [name] marker name: results or counts
+ * @returns {string}
+ */
+export function withReadmeBlock(readme, block, name = 'results') {
+  const start = '<!-- ' + name + ':start -->';
+  const end = '<!-- ' + name + ':end -->';
+  const a = readme.indexOf(start);
+  const b = readme.indexOf(end);
+  if (a < 0 || b < a) return readme;
+  return readme.slice(0, a + start.length) + '\n' + block + '\n' + readme.slice(b);
+}
 
 /**
- * Puts a fresh results block into the README text.
- * @param {string} readme @param {string} block @returns {string}
+ * The README with both generated blocks brought up to date.
+ * @param {string} readme @param {any} s the summary @returns {string}
  */
-export function withReadmeBlock(readme, block) {
-  const a = readme.indexOf(README_START);
-  const b = readme.indexOf(README_END);
-  if (a < 0 || b < a) return readme;
-  return readme.slice(0, a + README_START.length) + '\n' + block + '\n' + readme.slice(b);
+export function withReadmeBlocks(readme, s) {
+  return withReadmeBlock(withReadmeBlock(readme, renderReadmeBlock(s), 'results'), renderReadmeCounts(s), 'counts');
 }
 
 const isMain = process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('src/report.mjs');
@@ -671,7 +752,7 @@ if (isMain) {
   const readmePath = path.join(ROOT, 'README.md');
   if (fs.existsSync(readmePath)) {
     const before = fs.readFileSync(readmePath, 'utf8');
-    const after = withReadmeBlock(before, renderReadmeBlock(summary));
+    const after = withReadmeBlocks(before, summary);
     if (after !== before) fs.writeFileSync(readmePath, after);
   }
   console.log('Wrote results/summary.json, docs/data.json and RESULTS.md from ' + summary.meta.runsValid + ' valid runs.');

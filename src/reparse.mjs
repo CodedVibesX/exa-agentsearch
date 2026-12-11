@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './env.mjs';
 import { parseRun, answerSources } from './parse.mjs';
+import { loadOutage, applyOutage } from './outage.mjs';
 
 /** @param {string} name @param {string} fallback @returns {string} */
 function arg(name, fallback) {
@@ -36,6 +37,7 @@ for (const line of fs.readFileSync(recordsPath, 'utf8').split(/\r?\n/)) {
   latest.set(r.runId, r);
 }
 
+const outage = loadOutage();
 let changed = 0;
 let missing = 0;
 /** @type {any[]} */
@@ -66,8 +68,9 @@ for (const old of latest.values()) {
     answerUrlCount: answerUrls.length,
     answerSources: answerSources(stream),
   };
-  if (JSON.stringify(next) !== JSON.stringify(old)) changed++;
-  out.push(next);
+  const final = applyOutage(next, outage);
+  if (JSON.stringify(final) !== JSON.stringify(old)) changed++;
+  out.push(final);
 }
 
 out.sort((a, b) => String(a.at).localeCompare(String(b.at)));

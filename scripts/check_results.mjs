@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from '../src/env.mjs';
-import { loadRuns, buildArm, buildSummary, renderMarkdown, renderReadmeBlock, withReadmeBlock } from '../src/report.mjs';
+import { loadRuns, buildArm, buildSummary, renderMarkdown, withReadmeBlocks } from '../src/report.mjs';
 
 /** @type {string[]} */
 const problems = [];
@@ -70,7 +70,7 @@ if (!first) {
   const readme = readText('README.md');
   if (readme === null) problems.push('README.md is missing.');
   else if (!readme.includes('<!-- results:start -->') || !readme.includes('<!-- results:end -->')) problems.push('README.md has no generated results block (the two results markers).');
-  else if (withReadmeBlock(readme, renderReadmeBlock(summary)) !== readme) problems.push('The results block in README.md does not match what the records give. Run: npm run report -- --first ' + firstLabel);
+  else if (withReadmeBlocks(readme, summary) !== readme) problems.push('The results block in README.md does not match what the records give. Run: npm run report -- --first ' + firstLabel);
   // The share card is a picture. docs/card.json records the numbers it shows, so an old picture is caught.
   if (fs.existsSync(path.join(ROOT, 'docs', 'card.png'))) {
     const card = readText('docs/card.json');
@@ -103,7 +103,9 @@ function findForbiddenKeys(value, where, trail) {
   if (Array.isArray(value)) value.forEach((v, i) => findForbiddenKeys(v, where, trail + '[' + i + ']'));
   else if (value && typeof value === 'object') {
     for (const [k, v] of Object.entries(value)) {
-      if (FORBIDDEN_KEYS.has(k)) problems.push(where + ': field "' + trail + '.' + k + '" looks like tool result text; records keep only names, queries, sizes, timing and cost.');
+      if (FORBIDDEN_KEYS.has(k)) problems.push(where + ': field "' + trail + '.' + k + '" looks like tool result text; records keep only names, turns, sizes, timing and cost.');
+      // no text that the agent sent to a web tool is kept, only its length
+      if (k === 'query' && typeof v === 'string' && v !== '' && (value.side === 'builtin' || value.side === 'exa')) problems.push(where + ': a call to a web tool holds query text at "' + trail + '.query"; only its length may be kept.');
       findForbiddenKeys(v, where, trail + '.' + k);
     }
   }

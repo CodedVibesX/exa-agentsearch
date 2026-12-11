@@ -1,5 +1,5 @@
 {
-  "note": "How the report lays out the conditions that test the same text in two places, and which rows lead the page, the share card and the README. Read by src/report.mjs only; the runner does not use this file.",
+  "note": "How the report lays out the conditions that test the same text in two places, and which rows lead the page, the share card and the README. Read by src/report.mjs only; the runner does not use this file. The headline uses the first list of rows in which every row has runs and no row was touched by the credit outage (a call refused after the pick); if no list is clean, the first list with runs.",
   "texts": [
     {
       "id": "prefer",
@@ -21,12 +21,12 @@
     {
       "id": "server",
       "label": "In the connector's standing instructions",
-      "who": "Exa can ship this"
+      "who": "Exa controls this text"
     },
     {
       "id": "project",
       "label": "In the project's CLAUDE.md",
-      "who": "The customer adds this"
+      "who": "The customer controls this text"
     }
   ],
   "cells": {
@@ -43,15 +43,22 @@
   },
   "headline": {
     "arm": "deferred",
-    "rows": [
-      "hosted",
-      "plugin",
-      "hostedline"
-    ],
-    "fallbackRows": [
-      "shipped",
-      "hosted",
-      "projectline"
+    "candidates": [
+      [
+        "hosted",
+        "plugin",
+        "hostedline"
+      ],
+      [
+        "hosted",
+        "plugin",
+        "projectline"
+      ],
+      [
+        "shipped",
+        "hosted",
+        "projectline"
+      ]
     ]
   }
 }
