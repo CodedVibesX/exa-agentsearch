@@ -330,6 +330,10 @@ test('summary.headline: the reason counts only the rows shown that carry no line
   const block = renderReadmeBlock(s);
   assert.ok(block.includes('In the runs of the rows above that have no line, its first request was for its own search alone, by name, in 9 of 12.'));
   assert.ok(block.includes(labelOf('hosted') + ', not in the picture: 3 of 5.'));
+  // the plugin's number never stands without the way the plugin was loaded, and a row is never read as customers
+  assert.ok(block.includes('How the plugin was loaded here: its skills from a local copy, and its server with a key in place of the browser sign in'));
+  assert.equal(s.headline.repeats, 2);
+  assert.ok(block.includes('A row is the same questions asked 2 times each, not that many customers.'));
   // the row with the line: q2 called both at once, q3 made no search call, and the quick fact q1 went to Exa
   assert.ok(block.includes('With the line, by kind of question: the kinds it names, 1 of 1 runs that searched; quick facts, 1 of 1.'), block);
   const counts = renderReadmeCounts(s);
@@ -353,13 +357,13 @@ test('shell commands before the first search turn: counted, with what became of 
   assert.deepEqual(refused.shell, { runs: 2, calls: 3, errors: 2, returned: 0 });
   assert.equal(refused.shellBeforeSearch, 2);
   const said = renderReadmeCounts(buildSummary(first(), null, null, questionFile, [refused]));
-  assert.ok(said.includes('in 2 runs (' + ARM_TITLES.deferred + ' 2), 3 commands in all: 2 came back as an error and the rest had no answer before the run was stopped, so none ran.'), said.split('\n').find((l) => l.includes('shell')));
+  assert.ok(said.includes('in 2 runs (' + ARM_TITLES.deferred + ' 2), 3 commands in all: 2 came back as an error and the rest had no answer before the run was stopped.'), said.split('\n').find((l) => l.includes('shell')));
   // a command that ran is said to have run
   recs[4].calls.unshift(shell(1, false, 300));
   const ran = buildArm('deferred', { records: recs, meta: { ...meta, label: 'deferred', toolset: 'default', conditions: [{ id: 'shipped' }] } }, questionFile);
   assert.deepEqual(ran.shell, { runs: 3, calls: 4, errors: 2, returned: 1 });
-  assert.ok(renderReadmeCounts(buildSummary(first(), null, null, questionFile, [ran])).includes('4 commands in all: 1 ran and 2 came back as an error.'));
-  assert.ok(renderMarkdown(buildSummary(first(), null, null, questionFile, [ran])).includes('4 commands in all: 1 ran and 2 came back as an error.'));
+  assert.ok(renderReadmeCounts(buildSummary(first(), null, null, questionFile, [ran])).includes('4 commands in all: 1 came back with a result and 2 as an error.'));
+  assert.ok(renderMarkdown(buildSummary(first(), null, null, questionFile, [ran])).includes('4 commands in all: 1 came back with a result and 2 as an error.'));
 });
 
 test('the skills of the plugin are counted in every row that loads the plugin', () => {
@@ -373,4 +377,25 @@ test('when the runs were made is read from the records, in UTC', () => {
   assert.equal(s.meta.firstRunAt, '2026-12-10T10:00:00.000Z');
   assert.equal(s.meta.lastRunAt, '2026-12-10T10:00:11.000Z');
   assert.match(renderMarkdown(s), /^Runs made between 2026-12-10 10:00 and 10:00 UTC\. /m);
+});
+
+test('whole sessions: the note on what they did not cover follows the data', () => {
+  const plain = buildSummary(first(), fullRuns(), null, questionFile);
+  assert.equal(plain.full.agentRunListed, 0);
+  assert.ok(renderReadmeCounts(plain).includes('No whole session was run in the default tool set, and none with the research agent tool listed.'));
+  // a whole session that listed the research agent tool: the second half of the note goes, and the total counts it
+  const listed = fullRuns();
+  listed.records[0].toolsOffered = ['WebSearch', 'mcp__exa__agent_run'];
+  const s = buildSummary(first(), listed, null, questionFile);
+  assert.equal(s.full.agentRunListed, 1);
+  assert.equal(s.meta.totalAgentRunListed, 1);
+  const counts = renderReadmeCounts(s);
+  assert.ok(counts.includes('No whole session was run in the default tool set.'));
+  assert.ok(!counts.includes('none with the research agent tool listed'));
+  // whole sessions in the default tool set: the first half goes
+  const inDefault = fullRuns();
+  inDefault.meta.toolset = 'default';
+  const d = renderReadmeCounts(buildSummary(first(), inDefault, null, questionFile));
+  assert.ok(d.includes('No whole session was run with the research agent tool listed.'));
+  assert.ok(!d.includes('No whole session was run in the default tool set'));
 });

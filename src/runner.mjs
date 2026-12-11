@@ -493,7 +493,12 @@ async function main() {
   const nowConditions = conditions
     .filter((c) => !earlierConditions.some((e) => e.id === c.id))
     .map((c) => ({ ...c, toolsShown: shown[c.id], instructions: instructionsOf(c), projectLine: c.projectFile ? fs.readFileSync(path.resolve(ROOT, c.projectFile), 'utf8').trim() : '', skills: skillsOf(c), serverVersion: c.hosted && hostedFacts[c.id] ? hostedFacts[c.id].version : officialServerVersion(), readAt: startedAt }));
-  const mergedConditions = metaOnly ? earlierConditions : [...earlierConditions, ...nowConditions];
+  // A label is this test's own name for a condition. It is never shown to the agent, so it follows
+  // conditions/conditions.json. Everything else stored for a condition stays as it was first read.
+  const mergedConditions = (metaOnly ? earlierConditions : [...earlierConditions, ...nowConditions]).map((/** @type {any} */ c) => {
+    const known = cFile.conditions.find((/** @type {any} */ k) => k.id === c.id);
+    return known ? { ...c, label: known.label } : c;
+  });
   const allRecords = fs.existsSync(recordsPath)
     ? fs.readFileSync(recordsPath, 'utf8').split(/\r?\n/).filter((l) => l.trim()).map((l) => JSON.parse(l))
     : [];

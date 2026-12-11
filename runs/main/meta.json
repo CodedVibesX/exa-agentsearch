@@ -32,7 +32,7 @@
     },
     {
       "id": "hosted",
-      "label": "Exa's hosted connector, untouched",
+      "label": "Hosted connector, tool list served without a key",
       "server": "exa",
       "wording": null,
       "hosted": true,
@@ -54,7 +54,7 @@
     },
     {
       "id": "plugin",
-      "label": "Hosted connector plus the skills of Exa's official plugin",
+      "label": "Plugin's skills on the tool list served without a key",
       "server": "exa",
       "wording": null,
       "hosted": true,
@@ -126,7 +126,7 @@
     },
     {
       "id": "when",
-      "label": "A description that says when to use it",
+      "label": "A tool description that says when to use it",
       "server": "exa",
       "wording": "conditions/wording_when.json",
       "toolsShown": [
@@ -146,7 +146,7 @@
     },
     {
       "id": "instructions",
-      "label": "Package plus standing instructions that say when",
+      "label": "Server instructions: prefer Exa when",
       "server": "exa",
       "wording": "conditions/wording_instructions.json",
       "toolsShown": [
@@ -166,7 +166,7 @@
     },
     {
       "id": "projectline",
-      "label": "Package plus one line in the project's CLAUDE.md",
+      "label": "Project file: use Exa first when",
       "server": "exa",
       "wording": null,
       "projectFile": "conditions/project_line.md",
@@ -295,7 +295,7 @@
     },
     {
       "id": "hostedline",
-      "label": "Hosted connector plus the project line",
+      "label": "Hosted connector, tool list served without a key, plus the project line",
       "server": "exa",
       "wording": null,
       "hosted": true,
@@ -319,7 +319,7 @@
     },
     {
       "id": "hostedfull",
-      "label": "Exa's hosted connector, as installed",
+      "label": "Exa's hosted connector, with a key",
       "server": "exa",
       "wording": null,
       "hosted": true,
@@ -350,7 +350,7 @@
     },
     {
       "id": "pluginfull",
-      "label": "Exa's official plugin, as installed",
+      "label": "Exa's official plugin",
       "server": "exa",
       "wording": null,
       "hosted": true,
@@ -391,7 +391,7 @@
     },
     {
       "id": "hostedfullline",
-      "label": "Hosted connector as installed, plus the project line",
+      "label": "Hosted connector with a key, plus the project line",
       "server": "exa",
       "wording": null,
       "hosted": true,
@@ -423,7 +423,7 @@
     },
     {
       "id": "pluginfullline",
-      "label": "Official plugin as installed, plus the project line",
+      "label": "Official plugin, plus the project line",
       "server": "exa",
       "wording": null,
       "hosted": true,

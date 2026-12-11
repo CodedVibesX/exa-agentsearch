@@ -114,7 +114,7 @@
     },
     {
       "id": "pluginfull",
-      "label": "Exa's official plugin, as installed",
+      "label": "Exa's official plugin",
       "server": "exa",
       "hosted": true,
       "serverVersion": "3.7.0",
@@ -179,7 +179,7 @@
     },
     {
       "id": "pluginfullline",
-      "label": "Official plugin as installed, plus the project line",
+      "label": "Official plugin, plus the project line",
       "server": "exa",
       "hosted": true,
       "serverVersion": "3.7.0",
@@ -12649,6 +12649,8 @@
   },
   "full": {
     "label": "full",
+    "toolset": "web",
+    "agentRunListed": 0,
     "title": "First question set, four web tools in view",
     "model": "claude-sonnet-5-5",
     "conditions": [
@@ -15077,7 +15079,7 @@
       },
       {
         "id": "pluginfull",
-        "label": "Exa's official plugin, as installed"
+        "label": "Exa's official plugin"
       },
       {
         "id": "hostedfullline",
@@ -15085,7 +15087,7 @@
       },
       {
         "id": "pluginfullline",
-        "label": "Official plugin as installed, plus the project line"
+        "label": "Official plugin, plus the project line"
       },
       {
         "id": "hosted",
@@ -16391,7 +16393,7 @@
         },
         {
           "id": "pluginfull",
-          "label": "Exa's official plugin, as installed"
+          "label": "Exa's official plugin"
         },
         {
           "id": "hostedfullline",
@@ -16399,7 +16401,7 @@
         },
         {
           "id": "pluginfullline",
-          "label": "Official plugin as installed, plus the project line"
+          "label": "Official plugin, plus the project line"
         },
         {
           "id": "hosted",
@@ -27977,7 +27979,7 @@
         },
         {
           "id": "pluginfull",
-          "label": "Exa's official plugin, as installed"
+          "label": "Exa's official plugin"
         },
         {
           "id": "hostedfullline",
@@ -27985,7 +27987,7 @@
         },
         {
           "id": "pluginfullline",
-          "label": "Official plugin as installed, plus the project line"
+          "label": "Official plugin, plus the project line"
         },
         {
           "id": "hosted",
@@ -39788,7 +39790,7 @@
         },
         {
           "id": "pluginfull",
-          "label": "Exa's official plugin, as installed"
+          "label": "Exa's official plugin"
         },
         {
           "id": "hostedfullline",
@@ -39796,7 +39798,7 @@
         },
         {
           "id": "pluginfullline",
-          "label": "Official plugin as installed, plus the project line"
+          "label": "Official plugin, plus the project line"
         },
         {
           "id": "hosted",
@@ -49571,10 +49573,11 @@
     "scope": "arms.1",
     "title": "First question set, Claude Code's default tool set",
     "toolset": "default",
+    "repeats": 3,
     "rows": [
       {
         "condition": "pluginfull",
-        "label": "Exa's official plugin, as installed",
+        "label": "Exa's official plugin",
         "runs": 72,
         "decided": 66,
         "exaAny": 13,
@@ -49606,7 +49609,7 @@
       },
       {
         "condition": "pluginfullline",
-        "label": "Official plugin as installed, plus the project line",
+        "label": "Official plugin, plus the project line",
         "runs": 72,
         "decided": 72,
         "exaAny": 50,

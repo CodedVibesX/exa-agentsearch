@@ -437,7 +437,12 @@ try {
       const f = data.full;
       let want = 'These sessions were left to finish, and every call was counted.';
       if (f.title) want += ' They ran with ' + fmt(f.title, 'lc') + ' only.';
-      want += ' No whole session was run in the default tool set, and none with the research agent tool listed.';
+      {
+        const parts = [];
+        if ((f.toolset || 'web') !== 'default') parts.push('No whole session was run in the default tool set');
+        if (!(f.agentRunListed > 0)) parts.push(parts.length ? 'none with the research agent tool listed' : 'No whole session was run with the research agent tool listed');
+        if (parts.length) want += ' ' + parts.join(', and ') + '.';
+      }
       if (f.secondAttempts > 0) want += ' ' + fmt(f.secondAttempts) + ' of them needed a second attempt, because the first one did not start.';
       if (!facts.fullNote.startsWith(want)) problems.push(name + ': the first note of whole sessions reads "' + facts.fullNote.slice(0, 260) + '"');
       if (facts.fullRowAnswers) problems.push(name + ': answer link counts stand in the whole sessions table, not in the totals fold');
@@ -450,10 +455,9 @@ try {
     if (facts.skipHref !== '#line') problems.push(name + ': the skip link goes to ' + facts.skipHref + ', not to the one line');
     // "What I would do with this at Exa": exactly the four items and the muted line.
     const TODO = [
-      'Put the one line into the install docs and the plugin\'s README, as a setup step that the customer takes. It is their own instruction and one paste. On the kinds of question it names, every run that searched went to Exa. Quick facts are its soft edge: short ones nearly all stayed with the built in search, and most of the longer ones in the second question set went to Exa too.',
-      'Find the workspaces that connected and whose calls stay low. Exa can see that from its side. I cannot.',
-      'Send the line to half of them, picked at random, and compare the two halves after two weeks. Quiet workspaces drift up by themselves, so a count before and after would flatter the line.',
-      'Use this rig as the lab check before a change to the docs or to the server\'s text ships, with the research agent tool allowed to run: that bill is Exa\'s to pay, not mine. Read any server text against the directory policy first.',
+      'Put the one line into the install docs and the plugin\'s README, as a setup step that the customer takes. It is their own instruction and one paste. On the kinds of question it names, every run that searched went to Exa. Quick facts are its soft edge: short ones nearly all stayed with the built in search, and most of the longer ones in the second question set went to Exa too. An Exa search also hands back far more text than the built in one, so the docs should say what the customer gets for that.',
+      'Find the workspaces that connected and whose calls stay low. Exa can see that from its side. I cannot. Send the line to half of them, picked at random, and compare the two halves after two weeks. Quiet workspaces drift up by themselves, so a count before and after would flatter the line.',
+      'Use this rig as the lab check before a change to the docs or to the server\'s text ships. Inside Exa the research agent tool can run for real, which I could not pay for. Read any server text against the directory policy first.',
       'Found on the way: the README of Exa\'s server repository lists the research agent tool as optional, and the hosted server lists it by default to a client with a key. One of the two is out of date.',
     ];
     if (facts.todo.join('|') !== TODO.join('|')) problems.push(name + ': the items of what I would do differ from the brief');
@@ -489,9 +493,9 @@ try {
     if (!facts.limitsText.includes('Whole sessions and the second model ran with the four web tools in view only.')) problems.push(name + ': limits lack the line on the tool set of whole sessions and the second model');
     const sh = (f) => calc.shellSum(f);
     const shells = sh('runs');
-    const fate = sh('returned') === 0 && sh('errors') === sh('calls') ? 'every one came back as an error, so none ran'
-      : sh('returned') === 0 ? fmt(sh('errors')) + ' came back as an error and the rest had no answer before the run was stopped, so none ran'
-        : fmt(sh('returned')) + ' ran and ' + fmt(sh('errors')) + ' came back as an error';
+    const fate = sh('returned') === 0 && sh('errors') === sh('calls') ? 'every one came back as an error'
+      : sh('returned') === 0 ? fmt(sh('errors')) + ' came back as an error and the rest had no answer before the run was stopped'
+        : fmt(sh('returned')) + ' came back with a result and ' + fmt(sh('errors')) + ' as an error';
     const shellWant = 'The default tool set has a shell, which can reach the web. The agent tried a shell command before its first search turn in ' + fmt(shells) + ' ' + (shells === 1 ? 'run' : 'runs') + ', ' + fmt(sh('calls')) + ' ' + (sh('calls') === 1 ? 'command' : 'commands') + ' in all: ' + fate + '. The commands themselves are not recorded.';
     if (shells > 0 && !facts.limitsText.includes(shellWant)) problems.push(name + ': limits do not say "' + shellWant + '"');
     if (!(shells > 0) && facts.limitsText.some((t) => t.startsWith('The default tool set has a shell'))) problems.push(name + ': limits name a shell the data never used');

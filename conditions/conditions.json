@@ -21,7 +21,7 @@
     },
     {
       "id": "pluginfull",
-      "label": "Exa's official plugin, as installed",
+      "label": "Exa's official plugin",
       "server": "exa",
       "wording": null,
       "hosted": true,
@@ -39,7 +39,7 @@
     },
     {
       "id": "pluginfullline",
-      "label": "Official plugin as installed, plus the project line",
+      "label": "Official plugin, plus the project line",
       "server": "exa",
       "wording": null,
       "hosted": true,

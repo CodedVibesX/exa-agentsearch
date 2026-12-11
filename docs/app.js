@@ -213,9 +213,9 @@ function renderLimits() {
     const errors = shellSum('errors');
     const ran = shellSum('returned');
     const S = (f, v) => C('shellSum', [f], v);
-    const fate = ran === 0 && errors === calls ? ['every one came back as an error, so none ran']
-      : ran === 0 ? [S('errors', errors), ' came back as an error and the rest had no answer before the run was stopped, so none ran']
-        : [S('returned', ran), ' ran and ', S('errors', errors), ' came back as an error'];
+    const fate = ran === 0 && errors === calls ? ['every one came back as an error']
+      : ran === 0 ? [S('errors', errors), ' came back as an error and the rest had no answer before the run was stopped']
+        : [S('returned', ran), ' came back with a result and ', S('errors', errors), ' as an error'];
     sh.append('The default tool set has a shell, which can reach the web. The agent tried a shell command before its first search turn in ', S('runs', shells), ' ', plural(shells, 'run', 'runs'), ', ',
       S('calls', calls), ' ', plural(calls, 'command', 'commands'), ' in all: ', ...fate, '. The commands themselves are not recorded.');
   } else if (sh) sh.remove();
@@ -248,7 +248,7 @@ function renderHero() {
   const pair = (a, b) => first.condition === a && last.condition === b;
   if (rows.length > 1 && pair('pluginfull', 'pluginfullline') && first.decided > 0 && last.decided > 0) {
     // the rows the report leads with: Exa's docs install Exa in Claude Code through the plugin
-    lede.append('With Exa\'s official plugin installed in Claude Code, the agent called Exa in its first search turn in ',
+    lede.append('With Exa\'s official plugin loaded in Claude Code, the agent called Exa in its first search turn in ',
       N('headline.rows.0.exaAny', first.exaAny), ' of ', N('headline.rows.0.decided', first.decided), ' runs that searched. With one line added to the project\'s CLAUDE.md: ',
       N(lastP + '.exaAny', last.exaAny), ' of ', N(lastP + '.decided', last.decided), '.');
   } else if (rows.length > 1 && (pair('hosted', 'hostedline') || pair('hostedfull', 'hostedfullline')) && first.decided > 0 && last.decided > 0) {
@@ -513,6 +513,14 @@ function barLegend() {
     PARTS.map((s) => el('li', {}, el('span', { class: 'sw b-' + s, 'aria-hidden': 'true' }), s === 'both' ? 'Both at once' : STATE_TEXT[s])));
 }
 
+/** What the whole sessions did not cover, as one sentence with a leading space. */
+function fullLimits(f) {
+  const parts = [];
+  if ((f.toolset || 'web') !== 'default') parts.push('No whole session was run in the default tool set');
+  if (!(f.agentRunListed > 0)) parts.push(parts.length ? 'none with the research agent tool listed' : 'No whole session was run with the research agent tool listed');
+  return parts.length ? ' ' + parts.join(', and ') + '.' : '';
+}
+
 function toolSearchText(scope) {
   const ts = part(scope).toolSearch;
   if (!ts) return null;
@@ -588,7 +596,7 @@ function renderFull() {
   box.append(el('p', { class: 'lead' }, 'The first call is not the whole session.'),
     el('p', { class: 'note' }, 'These sessions were left to finish, and every call was counted.',
       f.title ? [' They ran with ', N('full.title', f.title, 'lc'), ' only.'] : null,
-      ' No whole session was run in the default tool set, and none with the research agent tool listed.', second,
+      fullLimits(f), second,
       ' In the table, counts are sessions and searches are calls; the bar shows the sessions that used Exa.'));
   const byc = f.byCondition || [];
   if (byc.length) {

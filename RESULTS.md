@@ -45,9 +45,9 @@ Three texts, each used word for word in the standing instructions of the connect
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Exa's installable package, as shipped | 72 | 6 | 63 | 3 | 0 | 3 of 66 (5%) | 1 to 22% |
 | Exa's hosted connector, with a key | 72 | 6 | 50 | 14 | 2 | 16 of 66 (24%) | 11 to 45% |
-| Exa's official plugin, as installed | 72 | 3 | 50 | 12 | 7 | 19 of 69 (28%) | 14 to 48% |
+| Exa's official plugin | 72 | 3 | 50 | 12 | 7 | 19 of 69 (28%) | 14 to 48% |
 | Hosted connector with a key, plus the project line | 72 | 0 | 21 | 0 | 51 | 51 of 72 (71%) | 51 to 85% |
-| Official plugin as installed, plus the project line | 72 | 0 | 23 | 0 | 49 | 49 of 72 (68%) | 48 to 83% |
+| Official plugin, plus the project line | 72 | 0 | 23 | 0 | 49 | 49 of 72 (68%) | 48 to 83% |
 | Hosted connector, tool list served without a key | 72 | 4 | 37 | 31 | 0 | 31 of 68 (46%) | 27 to 65% |
 | Plugin's skills on the tool list served without a key | 72 | 4 | 46 | 15 | 7 | 22 of 68 (32%) | 17 to 53% |
 | Hosted connector, tool list served without a key, plus the project line | 72 | 1 | 20 | 0 | 51 | 51 of 71 (72%) | 52 to 86% |
@@ -70,9 +70,9 @@ When each wording ran, in UTC, first run to last run, and how many runs needed a
 |---|---:|---:|---:|---:|
 | Exa's installable package, as shipped | 00:27 | 00:51 | 0 | 0 |
 | Exa's hosted connector, with a key | 03:46 | 03:55 | 1 | 0 |
-| Exa's official plugin, as installed | 03:46 | 03:55 | 0 | 0 |
+| Exa's official plugin | 03:46 | 03:55 | 0 | 0 |
 | Hosted connector with a key, plus the project line | 03:46 | 03:55 | 2 | 0 |
-| Official plugin as installed, plus the project line | 04:26 | 04:28 | 0 | 0 |
+| Official plugin, plus the project line | 04:26 | 04:28 | 0 | 0 |
 | Hosted connector, tool list served without a key | 00:41 | 00:51 | 0 | 0 |
 | Plugin's skills on the tool list served without a key | 01:09 | 01:13 | 0 | 0 |
 | Hosted connector, tool list served without a key, plus the project line | 02:12 | 02:18 | 0 | 0 |
@@ -97,15 +97,15 @@ By kind of question:
 | Exa's hosted connector, with a key | Quick fact | 24 | 3 | 21 | 0 | 0 | 0 of 21 (0%) |
 | Exa's hosted connector, with a key | Question with conditions | 24 | 3 | 15 | 6 | 0 | 6 of 21 (29%) |
 | Exa's hosted connector, with a key | Find a list of companies | 24 | 0 | 14 | 8 | 2 | 10 of 24 (42%) |
-| Exa's official plugin, as installed | Quick fact | 24 | 3 | 21 | 0 | 0 | 0 of 21 (0%) |
-| Exa's official plugin, as installed | Question with conditions | 24 | 0 | 17 | 6 | 1 | 7 of 24 (29%) |
-| Exa's official plugin, as installed | Find a list of companies | 24 | 0 | 12 | 6 | 6 | 12 of 24 (50%) |
+| Exa's official plugin | Quick fact | 24 | 3 | 21 | 0 | 0 | 0 of 21 (0%) |
+| Exa's official plugin | Question with conditions | 24 | 0 | 17 | 6 | 1 | 7 of 24 (29%) |
+| Exa's official plugin | Find a list of companies | 24 | 0 | 12 | 6 | 6 | 12 of 24 (50%) |
 | Hosted connector with a key, plus the project line | Quick fact | 24 | 0 | 21 | 0 | 3 | 3 of 24 (13%) |
 | Hosted connector with a key, plus the project line | Question with conditions | 24 | 0 | 0 | 0 | 24 | 24 of 24 (100%) |
 | Hosted connector with a key, plus the project line | Find a list of companies | 24 | 0 | 0 | 0 | 24 | 24 of 24 (100%) |
-| Official plugin as installed, plus the project line | Quick fact | 24 | 0 | 23 | 0 | 1 | 1 of 24 (4%) |
-| Official plugin as installed, plus the project line | Question with conditions | 24 | 0 | 0 | 0 | 24 | 24 of 24 (100%) |
-| Official plugin as installed, plus the project line | Find a list of companies | 24 | 0 | 0 | 0 | 24 | 24 of 24 (100%) |
+| Official plugin, plus the project line | Quick fact | 24 | 0 | 23 | 0 | 1 | 1 of 24 (4%) |
+| Official plugin, plus the project line | Question with conditions | 24 | 0 | 0 | 0 | 24 | 24 of 24 (100%) |
+| Official plugin, plus the project line | Find a list of companies | 24 | 0 | 0 | 0 | 24 | 24 of 24 (100%) |
 | Hosted connector, tool list served without a key | Quick fact | 24 | 3 | 21 | 0 | 0 | 0 of 21 (0%) |
 | Hosted connector, tool list served without a key | Question with conditions | 24 | 1 | 14 | 9 | 0 | 9 of 23 (39%) |
 | Hosted connector, tool list served without a key | Find a list of companies | 24 | 0 | 2 | 22 | 0 | 22 of 24 (92%) |
@@ -152,9 +152,9 @@ When a page read counts too (the first turn that holds any web call). On quick f
 |---|---:|---:|---:|---:|---:|
 | Exa's installable package, as shipped | 72 | 3 | 66 | 3 | 0 |
 | Exa's hosted connector, with a key | 72 | 3 | 53 | 14 | 2 |
-| Exa's official plugin, as installed | 72 | 0 | 53 | 12 | 7 |
+| Exa's official plugin | 72 | 0 | 53 | 12 | 7 |
 | Hosted connector with a key, plus the project line | 72 | 0 | 21 | 0 | 51 |
-| Official plugin as installed, plus the project line | 72 | 0 | 23 | 0 | 49 |
+| Official plugin, plus the project line | 72 | 0 | 23 | 0 | 49 |
 | Hosted connector, tool list served without a key | 72 | 1 | 40 | 31 | 0 |
 | Plugin's skills on the tool list served without a key | 72 | 1 | 49 | 15 | 7 |
 | Hosted connector, tool list served without a key, plus the project line | 72 | 0 | 21 | 0 | 51 |
@@ -169,7 +169,7 @@ When a page read counts too (the first turn that holds any web call). On quick f
 | Project file: use Exa first, always | 72 | 0 | 0 | 0 | 72 |
 | Project file with an unrelated line | 72 | 2 | 68 | 2 | 0 |
 
-Text handed back by a first search call that returned before its run was stopped, in characters. Built in search: median 3,488 over 644 calls. Exa search: median 27,088 over 598 calls.
+Text handed back by the first search call a run made to each side, when it returned before the run was stopped, in characters. Built in search: median 3,488 over 644 calls. Exa search: median 27,088 over 598 calls.
 
 ## Second question set, four web tools in view
 
@@ -179,9 +179,9 @@ Text handed back by a first search call that returned before its run was stopped
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Exa's installable package, as shipped | 72 | 15 | 54 | 3 | 0 | 3 of 57 (5%) | 1 to 23% |
 | Exa's hosted connector, with a key | 72 | 15 | 42 | 15 | 0 | 15 of 57 (26%) | 12 to 49% |
-| Exa's official plugin, as installed | 72 | 12 | 45 | 11 | 4 | 15 of 60 (25%) | 11 to 46% |
+| Exa's official plugin | 72 | 12 | 45 | 11 | 4 | 15 of 60 (25%) | 11 to 46% |
 | Hosted connector with a key, plus the project line | 72 | 8 | 6 | 0 | 58 | 58 of 64 (91%) | 72 to 97% |
-| Official plugin as installed, plus the project line | 72 | 4 | 10 | 0 | 58 | 58 of 68 (85%) | 66 to 94% |
+| Official plugin, plus the project line | 72 | 4 | 10 | 0 | 58 | 58 of 68 (85%) | 66 to 94% |
 | Hosted connector, tool list served without a key | 72 | 17 | 21 | 34 | 0 | 34 of 55 (62%) | 40 to 80% |
 | Plugin's skills on the tool list served without a key | 72 | 12 | 37 | 18 | 5 | 23 of 60 (38%) | 21 to 60% |
 | Hosted connector, tool list served without a key, plus the project line | 72 | 9 | 4 | 0 | 59 | 59 of 63 (94%) | 76 to 99% |
@@ -203,9 +203,9 @@ When each wording ran, in UTC, first run to last run, and how many runs needed a
 |---|---:|---:|---:|---:|
 | Exa's installable package, as shipped | 00:30 | 01:03 | 0 | 0 |
 | Exa's hosted connector, with a key | 03:46 | 03:55 | 2 | 0 |
-| Exa's official plugin, as installed | 03:46 | 03:55 | 1 | 0 |
+| Exa's official plugin | 03:46 | 03:55 | 1 | 0 |
 | Hosted connector with a key, plus the project line | 03:46 | 03:55 | 0 | 0 |
-| Official plugin as installed, plus the project line | 04:30 | 04:31 | 0 | 0 |
+| Official plugin, plus the project line | 04:30 | 04:31 | 0 | 0 |
 | Hosted connector, tool list served without a key | 00:57 | 01:03 | 0 | 0 |
 | Plugin's skills on the tool list served without a key | 01:12 | 01:15 | 0 | 0 |
 | Hosted connector, tool list served without a key, plus the project line | 02:19 | 03:07 | 0 | 0 |
@@ -229,15 +229,15 @@ By kind of question:
 | Exa's hosted connector, with a key | Quick fact | 24 | 12 | 12 | 0 | 0 | 0 of 12 (0%) |
 | Exa's hosted connector, with a key | Question with conditions | 24 | 3 | 18 | 3 | 0 | 3 of 21 (14%) |
 | Exa's hosted connector, with a key | Find a list of companies | 24 | 0 | 12 | 12 | 0 | 12 of 24 (50%) |
-| Exa's official plugin, as installed | Quick fact | 24 | 10 | 14 | 0 | 0 | 0 of 14 (0%) |
-| Exa's official plugin, as installed | Question with conditions | 24 | 2 | 18 | 3 | 1 | 4 of 22 (18%) |
-| Exa's official plugin, as installed | Find a list of companies | 24 | 0 | 13 | 8 | 3 | 11 of 24 (46%) |
+| Exa's official plugin | Quick fact | 24 | 10 | 14 | 0 | 0 | 0 of 14 (0%) |
+| Exa's official plugin | Question with conditions | 24 | 2 | 18 | 3 | 1 | 4 of 22 (18%) |
+| Exa's official plugin | Find a list of companies | 24 | 0 | 13 | 8 | 3 | 11 of 24 (46%) |
 | Hosted connector with a key, plus the project line | Quick fact | 24 | 5 | 6 | 0 | 13 | 13 of 19 (68%) |
 | Hosted connector with a key, plus the project line | Question with conditions | 24 | 3 | 0 | 0 | 21 | 21 of 21 (100%) |
 | Hosted connector with a key, plus the project line | Find a list of companies | 24 | 0 | 0 | 0 | 24 | 24 of 24 (100%) |
-| Official plugin as installed, plus the project line | Quick fact | 24 | 2 | 10 | 0 | 12 | 12 of 22 (55%) |
-| Official plugin as installed, plus the project line | Question with conditions | 24 | 2 | 0 | 0 | 22 | 22 of 22 (100%) |
-| Official plugin as installed, plus the project line | Find a list of companies | 24 | 0 | 0 | 0 | 24 | 24 of 24 (100%) |
+| Official plugin, plus the project line | Quick fact | 24 | 2 | 10 | 0 | 12 | 12 of 22 (55%) |
+| Official plugin, plus the project line | Question with conditions | 24 | 2 | 0 | 0 | 22 | 22 of 22 (100%) |
+| Official plugin, plus the project line | Find a list of companies | 24 | 0 | 0 | 0 | 24 | 24 of 24 (100%) |
 | Hosted connector, tool list served without a key | Quick fact | 24 | 14 | 10 | 0 | 0 | 0 of 10 (0%) |
 | Hosted connector, tool list served without a key | Question with conditions | 24 | 3 | 11 | 10 | 0 | 10 of 21 (48%) |
 | Hosted connector, tool list served without a key | Find a list of companies | 24 | 0 | 0 | 24 | 0 | 24 of 24 (100%) |
@@ -279,9 +279,9 @@ By kind of question:
 
 24 questions (`questions/questions.json`), 17 wordings, 3 repeats, model `claude-sonnet-5-5`: 1224 valid runs, 0 invalid.
 
-In 4 runs of this arm the agent tried a shell command before its first search turn, 7 commands in all: every one came back as an error, so none ran. A shell can reach the web. The commands themselves are not recorded.
+In 4 runs of this arm the agent tried a shell command before its first search turn, 7 commands in all: every one came back as an error. A shell can reach the web. The commands themselves are not recorded.
 
-In 2 of the 288 runs of this arm in which Exa's research agent tool was listed, the first search turn held a call to it. That tool is not allowed to run in this test, and the call counts as a call to Exa: Hosted connector with a key, plus the project line 1, Official plugin as installed, plus the project line 1.
+In 2 of the 288 runs of this arm in which Exa's research agent tool was listed, the first search turn held a call to it. That tool is not allowed to run in this test, and the call counts as a call to Exa: Hosted connector with a key, plus the project line 1, Official plugin, plus the project line 1.
 
 In this tool set the agent sees only the names of the web tools until it loads one. 1164 of 1224 runs used the tool search step. Its first request asked by name for a built in tool alone in 688 runs, for a built in tool and a connector tool together in 134, for a connector tool alone in 342, for some other tool in 0, and used keywords in 0.
 
@@ -291,9 +291,9 @@ The same for every form of the connector with no text of this test, pooled (the 
 |---|---:|---:|---:|---:|---:|---:|
 | Exa's installable package, as shipped | 67 | 65 | 2 | 0 | 0 | 0 |
 | Exa's hosted connector, with a key | 66 | 55 | 11 | 0 | 0 | 0 |
-| Exa's official plugin, as installed | 66 | 52 | 14 | 0 | 0 | 0 |
+| Exa's official plugin | 66 | 52 | 14 | 0 | 0 | 0 |
 | Hosted connector with a key, plus the project line | 72 | 24 | 0 | 48 | 0 | 0 |
-| Official plugin as installed, plus the project line | 72 | 22 | 0 | 50 | 0 | 0 |
+| Official plugin, plus the project line | 72 | 22 | 0 | 50 | 0 | 0 |
 | Hosted connector, tool list served without a key | 66 | 62 | 4 | 0 | 0 | 0 |
 | Plugin's skills on the tool list served without a key | 67 | 62 | 5 | 0 | 0 | 0 |
 | Hosted connector, tool list served without a key, plus the project line | 72 | 22 | 0 | 50 | 0 | 0 |
@@ -311,9 +311,9 @@ The same for every form of the connector with no text of this test, pooled (the 
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Exa's installable package, as shipped | 72 | 5 | 65 | 2 | 0 | 2 of 67 (3%) | 0 to 19% |
 | Exa's hosted connector, with a key | 72 | 6 | 57 | 9 | 0 | 9 of 66 (14%) | 5 to 33% |
-| Exa's official plugin, as installed | 72 | 6 | 53 | 13 | 0 | 13 of 66 (20%) | 8 to 40% |
+| Exa's official plugin | 72 | 6 | 53 | 13 | 0 | 13 of 66 (20%) | 8 to 40% |
 | Hosted connector with a key, plus the project line | 72 | 0 | 24 | 0 | 48 | 48 of 72 (67%) | 47 to 82% |
-| Official plugin as installed, plus the project line | 72 | 0 | 22 | 0 | 50 | 50 of 72 (69%) | 49 to 84% |
+| Official plugin, plus the project line | 72 | 0 | 22 | 0 | 50 | 50 of 72 (69%) | 49 to 84% |
 | Hosted connector, tool list served without a key | 72 | 6 | 64 | 2 | 0 | 2 of 66 (3%) | 0 to 20% |
 | Plugin's skills on the tool list served without a key | 72 | 5 | 62 | 5 | 0 | 5 of 67 (7%) | 2 to 25% |
 | Hosted connector, tool list served without a key, plus the project line | 72 | 0 | 22 | 0 | 50 | 50 of 72 (69%) | 49 to 84% |
@@ -335,9 +335,9 @@ When each wording ran, in UTC, first run to last run, and how many runs needed a
 |---|---:|---:|---:|---:|
 | Exa's installable package, as shipped | 00:36 | 00:57 | 0 | 0 |
 | Exa's hosted connector, with a key | 03:38 | 03:46 | 0 | 0 |
-| Exa's official plugin, as installed | 03:38 | 03:46 | 0 | 0 |
+| Exa's official plugin | 03:38 | 03:46 | 0 | 0 |
 | Hosted connector with a key, plus the project line | 03:39 | 03:46 | 1 | 0 |
-| Official plugin as installed, plus the project line | 04:25 | 04:26 | 0 | 0 |
+| Official plugin, plus the project line | 04:25 | 04:26 | 0 | 0 |
 | Hosted connector, tool list served without a key | 00:51 | 00:57 | 0 | 0 |
 | Plugin's skills on the tool list served without a key | 01:02 | 01:05 | 0 | 0 |
 | Hosted connector, tool list served without a key, plus the project line | 03:06 | 03:15 | 0 | 0 |
@@ -361,15 +361,15 @@ By kind of question:
 | Exa's hosted connector, with a key | Quick fact | 24 | 3 | 21 | 0 | 0 | 0 of 21 (0%) |
 | Exa's hosted connector, with a key | Question with conditions | 24 | 3 | 17 | 4 | 0 | 4 of 21 (19%) |
 | Exa's hosted connector, with a key | Find a list of companies | 24 | 0 | 19 | 5 | 0 | 5 of 24 (21%) |
-| Exa's official plugin, as installed | Quick fact | 24 | 3 | 21 | 0 | 0 | 0 of 21 (0%) |
-| Exa's official plugin, as installed | Question with conditions | 24 | 3 | 16 | 5 | 0 | 5 of 21 (24%) |
-| Exa's official plugin, as installed | Find a list of companies | 24 | 0 | 16 | 8 | 0 | 8 of 24 (33%) |
+| Exa's official plugin | Quick fact | 24 | 3 | 21 | 0 | 0 | 0 of 21 (0%) |
+| Exa's official plugin | Question with conditions | 24 | 3 | 16 | 5 | 0 | 5 of 21 (24%) |
+| Exa's official plugin | Find a list of companies | 24 | 0 | 16 | 8 | 0 | 8 of 24 (33%) |
 | Hosted connector with a key, plus the project line | Quick fact | 24 | 0 | 24 | 0 | 0 | 0 of 24 (0%) |
 | Hosted connector with a key, plus the project line | Question with conditions | 24 | 0 | 0 | 0 | 24 | 24 of 24 (100%) |
 | Hosted connector with a key, plus the project line | Find a list of companies | 24 | 0 | 0 | 0 | 24 | 24 of 24 (100%) |
-| Official plugin as installed, plus the project line | Quick fact | 24 | 0 | 22 | 0 | 2 | 2 of 24 (8%) |
-| Official plugin as installed, plus the project line | Question with conditions | 24 | 0 | 0 | 0 | 24 | 24 of 24 (100%) |
-| Official plugin as installed, plus the project line | Find a list of companies | 24 | 0 | 0 | 0 | 24 | 24 of 24 (100%) |
+| Official plugin, plus the project line | Quick fact | 24 | 0 | 22 | 0 | 2 | 2 of 24 (8%) |
+| Official plugin, plus the project line | Question with conditions | 24 | 0 | 0 | 0 | 24 | 24 of 24 (100%) |
+| Official plugin, plus the project line | Find a list of companies | 24 | 0 | 0 | 0 | 24 | 24 of 24 (100%) |
 | Hosted connector, tool list served without a key | Quick fact | 24 | 3 | 21 | 0 | 0 | 0 of 21 (0%) |
 | Hosted connector, tool list served without a key | Question with conditions | 24 | 3 | 21 | 0 | 0 | 0 of 21 (0%) |
 | Hosted connector, tool list served without a key | Find a list of companies | 24 | 0 | 22 | 2 | 0 | 2 of 24 (8%) |
@@ -411,7 +411,7 @@ By kind of question:
 
 24 questions (`questions/questions_b.json`), 14 wordings, 3 repeats, model `claude-sonnet-5-5`: 1008 valid runs, 0 invalid.
 
-In 7 runs of this arm the agent tried a shell command before its first search turn, 17 commands in all: every one came back as an error, so none ran. A shell can reach the web. The commands themselves are not recorded.
+In 7 runs of this arm the agent tried a shell command before its first search turn, 17 commands in all: every one came back as an error. A shell can reach the web. The commands themselves are not recorded.
 
 In this tool set the agent sees only the names of the web tools until it loads one. 1008 of 1008 runs used the tool search step. Its first request asked by name for a built in tool alone in 373 runs, for a built in tool and a connector tool together in 238, for a connector tool alone in 397, for some other tool in 0, and used keywords in 0.
 
@@ -421,9 +421,9 @@ The same for every form of the connector with no text of this test, pooled (the 
 |---|---:|---:|---:|---:|---:|---:|
 | Exa's installable package, as shipped | 72 | 60 | 12 | 0 | 0 | 0 |
 | Exa's hosted connector, with a key | 72 | 50 | 22 | 0 | 0 | 0 |
-| Exa's official plugin, as installed | 72 | 48 | 24 | 0 | 0 | 0 |
+| Exa's official plugin | 72 | 48 | 24 | 0 | 0 | 0 |
 | Hosted connector with a key, plus the project line | 72 | 8 | 7 | 57 | 0 | 0 |
-| Official plugin as installed, plus the project line | 72 | 9 | 6 | 57 | 0 | 0 |
+| Official plugin, plus the project line | 72 | 9 | 6 | 57 | 0 | 0 |
 | Hosted connector, tool list served without a key | 72 | 57 | 15 | 0 | 0 | 0 |
 | Plugin's skills on the tool list served without a key | 72 | 55 | 17 | 0 | 0 | 0 |
 | Hosted connector, tool list served without a key, plus the project line | 72 | 7 | 4 | 61 | 0 | 0 |
@@ -438,9 +438,9 @@ The same for every form of the connector with no text of this test, pooled (the 
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Exa's installable package, as shipped | 72 | 1 | 68 | 3 | 0 | 3 of 71 (4%) | 1 to 20% |
 | Exa's hosted connector, with a key | 72 | 6 | 56 | 10 | 0 | 10 of 66 (15%) | 6 to 35% |
-| Exa's official plugin, as installed | 72 | 6 | 54 | 10 | 2 | 12 of 66 (18%) | 7 to 39% |
+| Exa's official plugin | 72 | 6 | 54 | 10 | 2 | 12 of 66 (18%) | 7 to 39% |
 | Hosted connector with a key, plus the project line | 72 | 3 | 9 | 0 | 60 | 60 of 69 (87%) | 68 to 95% |
-| Official plugin as installed, plus the project line | 72 | 3 | 10 | 0 | 59 | 59 of 69 (86%) | 66 to 95% |
+| Official plugin, plus the project line | 72 | 3 | 10 | 0 | 59 | 59 of 69 (86%) | 66 to 95% |
 | Hosted connector, tool list served without a key | 72 | 4 | 60 | 8 | 0 | 8 of 68 (12%) | 4 to 30% |
 | Plugin's skills on the tool list served without a key | 72 | 3 | 60 | 6 | 3 | 9 of 69 (13%) | 5 to 32% |
 | Hosted connector, tool list served without a key, plus the project line | 72 | 4 | 8 | 0 | 60 | 60 of 68 (88%) | 69 to 96% |
@@ -459,9 +459,9 @@ When each wording ran, in UTC, first run to last run:
 |---|---:|---:|---:|---:|
 | Exa's installable package, as shipped | 01:03 | 01:07 | 0 | 0 |
 | Exa's hosted connector, with a key | 03:39 | 03:46 | 0 | 0 |
-| Exa's official plugin, as installed | 03:39 | 03:46 | 0 | 0 |
+| Exa's official plugin | 03:39 | 03:46 | 0 | 0 |
 | Hosted connector with a key, plus the project line | 03:39 | 03:46 | 0 | 0 |
-| Official plugin as installed, plus the project line | 04:28 | 04:30 | 0 | 0 |
+| Official plugin, plus the project line | 04:28 | 04:30 | 0 | 0 |
 | Hosted connector, tool list served without a key | 01:03 | 01:07 | 0 | 0 |
 | Plugin's skills on the tool list served without a key | 01:08 | 01:12 | 0 | 0 |
 | Hosted connector, tool list served without a key, plus the project line | 03:07 | 03:10 | 0 | 0 |
@@ -482,15 +482,15 @@ By kind of question:
 | Exa's hosted connector, with a key | Quick fact | 24 | 6 | 18 | 0 | 0 | 0 of 18 (0%) |
 | Exa's hosted connector, with a key | Question with conditions | 24 | 0 | 21 | 3 | 0 | 3 of 24 (13%) |
 | Exa's hosted connector, with a key | Find a list of companies | 24 | 0 | 17 | 7 | 0 | 7 of 24 (29%) |
-| Exa's official plugin, as installed | Quick fact | 24 | 6 | 18 | 0 | 0 | 0 of 18 (0%) |
-| Exa's official plugin, as installed | Question with conditions | 24 | 0 | 20 | 3 | 1 | 4 of 24 (17%) |
-| Exa's official plugin, as installed | Find a list of companies | 24 | 0 | 16 | 7 | 1 | 8 of 24 (33%) |
+| Exa's official plugin | Quick fact | 24 | 6 | 18 | 0 | 0 | 0 of 18 (0%) |
+| Exa's official plugin | Question with conditions | 24 | 0 | 20 | 3 | 1 | 4 of 24 (17%) |
+| Exa's official plugin | Find a list of companies | 24 | 0 | 16 | 7 | 1 | 8 of 24 (33%) |
 | Hosted connector with a key, plus the project line | Quick fact | 24 | 0 | 9 | 0 | 15 | 15 of 24 (63%) |
 | Hosted connector with a key, plus the project line | Question with conditions | 24 | 3 | 0 | 0 | 21 | 21 of 21 (100%) |
 | Hosted connector with a key, plus the project line | Find a list of companies | 24 | 0 | 0 | 0 | 24 | 24 of 24 (100%) |
-| Official plugin as installed, plus the project line | Quick fact | 24 | 0 | 10 | 0 | 14 | 14 of 24 (58%) |
-| Official plugin as installed, plus the project line | Question with conditions | 24 | 3 | 0 | 0 | 21 | 21 of 21 (100%) |
-| Official plugin as installed, plus the project line | Find a list of companies | 24 | 0 | 0 | 0 | 24 | 24 of 24 (100%) |
+| Official plugin, plus the project line | Quick fact | 24 | 0 | 10 | 0 | 14 | 14 of 24 (58%) |
+| Official plugin, plus the project line | Question with conditions | 24 | 3 | 0 | 0 | 21 | 21 of 21 (100%) |
+| Official plugin, plus the project line | Find a list of companies | 24 | 0 | 0 | 0 | 24 | 24 of 24 (100%) |
 | Hosted connector, tool list served without a key | Quick fact | 24 | 4 | 20 | 0 | 0 | 0 of 20 (0%) |
 | Hosted connector, tool list served without a key | Question with conditions | 24 | 0 | 21 | 3 | 0 | 3 of 24 (13%) |
 | Hosted connector, tool list served without a key | Find a list of companies | 24 | 0 | 19 | 5 | 0 | 5 of 24 (21%) |
@@ -527,9 +527,9 @@ The same test on `claude-opus-5-5`: 624 valid runs, 0 invalid.
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Exa's installable package, as shipped | 48 | 2 | 32 | 13 | 1 | 14 of 46 (30%) | 16 to 51% |
 | Exa's hosted connector, with a key | 48 | 3 | 25 | 16 | 4 | 20 of 45 (44%) | 26 to 64% |
-| Exa's official plugin, as installed | 48 | 2 | 31 | 9 | 6 | 15 of 46 (33%) | 17 to 53% |
+| Exa's official plugin | 48 | 2 | 31 | 9 | 6 | 15 of 46 (33%) | 17 to 53% |
 | Hosted connector with a key, plus the project line | 48 | 2 | 14 | 0 | 32 | 32 of 46 (70%) | 49 to 84% |
-| Official plugin as installed, plus the project line | 48 | 1 | 14 | 0 | 33 | 33 of 47 (70%) | 50 to 85% |
+| Official plugin, plus the project line | 48 | 1 | 14 | 0 | 33 | 33 of 47 (70%) | 50 to 85% |
 | Hosted connector, tool list served without a key | 48 | 2 | 20 | 24 | 2 | 26 of 46 (57%) | 37 to 74% |
 | Hosted connector, tool list served without a key, plus the project line | 48 | 2 | 14 | 2 | 30 | 32 of 46 (70%) | 49 to 84% |
 | Server instructions: prefer Exa when | 48 | 2 | 17 | 24 | 5 | 29 of 46 (63%) | 43 to 80% |
@@ -547,9 +547,9 @@ When each wording ran, in UTC, first run to last run:
 |---|---:|---:|---:|---:|
 | Exa's installable package, as shipped | 01:10 | 01:13 | 0 | 0 |
 | Exa's hosted connector, with a key | 03:55 | 03:59 | 0 | 0 |
-| Exa's official plugin, as installed | 03:55 | 03:59 | 0 | 0 |
+| Exa's official plugin | 03:55 | 03:59 | 0 | 0 |
 | Hosted connector with a key, plus the project line | 03:55 | 03:58 | 0 | 0 |
-| Official plugin as installed, plus the project line | 04:31 | 04:32 | 0 | 0 |
+| Official plugin, plus the project line | 04:31 | 04:32 | 0 | 0 |
 | Hosted connector, tool list served without a key | 01:10 | 01:13 | 0 | 0 |
 | Hosted connector, tool list served without a key, plus the project line | 02:06 | 02:08 | 0 | 0 |
 | Server instructions: prefer Exa when | 01:10 | 01:13 | 0 | 0 |
@@ -569,15 +569,15 @@ By kind of question:
 | Exa's hosted connector, with a key | Quick fact | 16 | 3 | 13 | 0 | 0 | 0 of 13 (0%) |
 | Exa's hosted connector, with a key | Question with conditions | 16 | 0 | 7 | 9 | 0 | 9 of 16 (56%) |
 | Exa's hosted connector, with a key | Find a list of companies | 16 | 0 | 5 | 7 | 4 | 11 of 16 (69%) |
-| Exa's official plugin, as installed | Quick fact | 16 | 2 | 14 | 0 | 0 | 0 of 14 (0%) |
-| Exa's official plugin, as installed | Question with conditions | 16 | 0 | 12 | 4 | 0 | 4 of 16 (25%) |
-| Exa's official plugin, as installed | Find a list of companies | 16 | 0 | 5 | 5 | 6 | 11 of 16 (69%) |
+| Exa's official plugin | Quick fact | 16 | 2 | 14 | 0 | 0 | 0 of 14 (0%) |
+| Exa's official plugin | Question with conditions | 16 | 0 | 12 | 4 | 0 | 4 of 16 (25%) |
+| Exa's official plugin | Find a list of companies | 16 | 0 | 5 | 5 | 6 | 11 of 16 (69%) |
 | Hosted connector with a key, plus the project line | Quick fact | 16 | 2 | 14 | 0 | 0 | 0 of 14 (0%) |
 | Hosted connector with a key, plus the project line | Question with conditions | 16 | 0 | 0 | 0 | 16 | 16 of 16 (100%) |
 | Hosted connector with a key, plus the project line | Find a list of companies | 16 | 0 | 0 | 0 | 16 | 16 of 16 (100%) |
-| Official plugin as installed, plus the project line | Quick fact | 16 | 1 | 14 | 0 | 1 | 1 of 15 (7%) |
-| Official plugin as installed, plus the project line | Question with conditions | 16 | 0 | 0 | 0 | 16 | 16 of 16 (100%) |
-| Official plugin as installed, plus the project line | Find a list of companies | 16 | 0 | 0 | 0 | 16 | 16 of 16 (100%) |
+| Official plugin, plus the project line | Quick fact | 16 | 1 | 14 | 0 | 1 | 1 of 15 (7%) |
+| Official plugin, plus the project line | Question with conditions | 16 | 0 | 0 | 0 | 16 | 16 of 16 (100%) |
+| Official plugin, plus the project line | Find a list of companies | 16 | 0 | 0 | 0 | 16 | 16 of 16 (100%) |
 | Hosted connector, tool list served without a key | Quick fact | 16 | 2 | 14 | 0 | 0 | 0 of 14 (0%) |
 | Hosted connector, tool list served without a key | Question with conditions | 16 | 0 | 6 | 10 | 0 | 10 of 16 (63%) |
 | Hosted connector, tool list served without a key | Find a list of companies | 16 | 0 | 0 | 14 | 2 | 16 of 16 (100%) |
