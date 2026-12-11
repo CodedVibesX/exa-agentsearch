@@ -1,5 +1,5 @@
 {
-  "note": "Every condition gives the agent Claude Code's built in web tools, unchanged, plus Exa's connector limited to its two default tools. In all conditions except 'hosted' the connector is Exa's installable package (exa-mcp-server, pinned in package.json) behind a wording proxy, and only the names, descriptions or standing instructions shown to the agent change. 'hosted' is Exa's own hosted server, untouched, which is a newer version and ships its own standing instructions. 'projectline' leaves the connector as shipped and instead puts one line into a CLAUDE.md file in the working folder, the way a customer would instruct their own agent. 'plugin' adds the two skills of Exa's official Claude Code plugin (fetched by scripts/fetch_plugin.sh at the commit the official plugin directory points to) to the hosted connector. The plugin's own connector entry needs a browser sign in, so the hosted connector is attached with an API key instead; the skills are untouched.",
+  "note": "Every condition gives the agent Claude Code's built in web tools, unchanged, plus Exa's connector limited to its two default tools. Unless a condition says otherwise the connector is Exa's installable package (exa-mcp-server, pinned in package.json) behind a wording proxy, and only the names, descriptions or standing instructions shown to the agent change. 'hosted' is Exa's own hosted server, untouched, which is a newer version and ships its own standing instructions. 'plugin' adds the two skills of Exa's official Claude Code plugin (fetched by scripts/fetch_plugin.sh at the commit the official plugin directory points to) to the hosted connector. Three texts are tested in two places each. The texts: 'prefer Exa when' (conditions/wording_instructions.json), 'use Exa first when' (conditions/project_line.md) and 'use Exa first, always' (conditions/project_always.md). The places: the connector's standing instructions (instructions, serverline, serveralways) and a CLAUDE.md file in the working folder, the way a customer instructs their own agent (projectprefer, projectline, projectalways). The same text is used word for word in both places. 'projectneutral' puts an unrelated line into CLAUDE.md, as a control for the project file itself. serverline, serveralways, projectprefer, projectalways and projectneutral were added after a review of the first results and committed before their runs.",
   "exaTools": [
     "web_search_exa",
     "web_fetch_exa"
@@ -42,22 +42,55 @@
     },
     {
       "id": "when",
-      "label": "A description that says when to use it",
+      "label": "A tool description that says when to use it",
       "server": "exa",
       "wording": "conditions/wording_when.json"
     },
     {
       "id": "instructions",
-      "label": "Package plus standing instructions that say when",
+      "label": "Server instructions: prefer Exa when",
       "server": "exa",
       "wording": "conditions/wording_instructions.json"
     },
     {
+      "id": "serverline",
+      "label": "Server instructions: use Exa first when",
+      "server": "exa",
+      "wording": "conditions/wording_serverline.json"
+    },
+    {
+      "id": "serveralways",
+      "label": "Server instructions: use Exa first, always",
+      "server": "exa",
+      "wording": "conditions/wording_serveralways.json"
+    },
+    {
+      "id": "projectprefer",
+      "label": "Project file: prefer Exa when",
+      "server": "exa",
+      "wording": null,
+      "projectFile": "conditions/project_prefer.md"
+    },
+    {
       "id": "projectline",
-      "label": "Package plus one line in the project's CLAUDE.md",
+      "label": "Project file: use Exa first when",
       "server": "exa",
       "wording": null,
       "projectFile": "conditions/project_line.md"
+    },
+    {
+      "id": "projectalways",
+      "label": "Project file: use Exa first, always",
+      "server": "exa",
+      "wording": null,
+      "projectFile": "conditions/project_always.md"
+    },
+    {
+      "id": "projectneutral",
+      "label": "Project file with an unrelated line",
+      "server": "exa",
+      "wording": null,
+      "projectFile": "conditions/project_neutral.md"
     }
   ]
 }

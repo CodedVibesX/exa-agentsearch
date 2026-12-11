@@ -1,16 +1,20 @@
 // @ts-check
 // Turns the event stream of one headless Claude Code run into one record of what the agent did.
-// Nothing a search tool returned is kept: only tool names, the agent's own queries, sizes, timing and cost.
+// Nothing a search tool returned is kept, and no text the agent sent to a web tool either: a later query
+// can repeat a name or an address that an earlier result held. What is kept: tool names, the turn each
+// call was made in, sizes, timing and cost.
 
 /**
  * @typedef {'builtin' | 'exa' | 'other'} Side
- * @typedef {{ order: number, tool: string, side: Side, kind: 'search' | 'fetch' | 'other', query: string, resultChars: number | null, isError: boolean }} Call
+ * @typedef {'builtin' | 'exa' | 'both' | 'none'} Pick
+ * @typedef {{ order: number, turn: number, helper: boolean, tool: string, side: Side, kind: 'search' | 'fetch' | 'other', query: string, queryChars: number, resultChars: number | null, isError: boolean }} Call
  * @typedef {{
  *   valid: boolean, invalidReason: string,
  *   model: string, claudeCodeVersion: string, toolsOffered: string[], exaConnected: boolean,
  *   calls: Call[], sequence: string, stoppedEarly: boolean,
- *   firstSearchSide: 'builtin' | 'exa' | 'none',
- *   firstWebSide: 'builtin' | 'exa' | 'none', firstWebKind: 'search' | 'fetch' | 'none',
+ *   firstSearchSide: Pick, firstSearchListed: 'builtin' | 'exa' | 'none',
+ *   firstWebSide: Pick, firstWebKind: 'search' | 'fetch' | 'mixed' | 'none',
+ *   helperWebCalls: number,
  *   sidesUsed: ('builtin' | 'exa')[],
  *   searchCalls: { builtin: number, exa: number }, fetchCalls: { builtin: number, exa: number },
  *   resultChars: { builtin: number, exa: number },
@@ -97,14 +101,41 @@ export function parseRun(streamText, opts) {
   const calls = [];
   /** @type {Map<string, Call>} */
   const byId = new Map();
+  // A turn is one message of the model. Claude Code prints one event for each part of a message, and all
+  // parts of one message carry the same message id. Tool calls in one turn are sent before any of their
+  // results exist, so their order inside the turn says nothing about which one the agent preferred.
+  /** @type {Map<string, number>} */
+  const turnOf = new Map();
+  let turns = 0;
   for (const e of events) {
     const content = e && e.message && Array.isArray(e.message.content) ? e.message.content : [];
     if (e.type === 'assistant') {
+      const id = e.message && typeof e.message.id === 'string' && e.message.id ? e.message.id : '';
+      let turn = id ? turnOf.get(id) : undefined;
+      if (turn === undefined) {
+        turn = ++turns;
+        if (id) turnOf.set(id, turn);
+      }
       for (const part of content) {
         if (part.type !== 'tool_use') continue;
         const c = classifyTool(part.name);
+        const text = queryOf(part.input);
         /** @type {Call} */
-        const call = { order: calls.length + 1, tool: part.name, side: c.side, kind: c.kind, query: queryOf(part.input), resultChars: null, isError: false };
+        const call = {
+          order: calls.length + 1,
+          turn,
+          // a call made by a helper agent that the main agent started
+          helper: Boolean(e.parent_tool_use_id),
+          tool: part.name,
+          side: c.side,
+          kind: c.kind,
+          // The text sent to a web tool is not kept, only its length. Requests to Claude Code's own tools
+          // (the tool search step, a skill name) are tool names and keywords, and they are kept.
+          query: c.side === 'other' ? text : '',
+          queryChars: text.length,
+          resultChars: null,
+          isError: false,
+        };
         calls.push(call);
         if (part.id) byId.set(part.id, call);
       }
@@ -137,15 +168,21 @@ export function parseRun(streamText, opts) {
 
   const web = calls.filter((c) => c.side === 'builtin' || c.side === 'exa');
   const searches = web.filter((c) => c.kind === 'search');
-  // After the first search call, the address of a page read usually comes from a search result. Those
-  // addresses are not kept. Before any search call it is an address the agent already knew.
-  if (searches.length > 0) {
-    for (const c of web) if (c.kind === 'fetch' && c.order > searches[0].order) c.query = '';
-  }
   // A run that was stopped on purpose must have reached its first search call, or the cap on page reads.
   if (invalidReason === '' && stoppedEarly && searches.length === 0 && web.length < MAX_READS_BEFORE_STOP) invalidReason = 'stopped before any search call';
+  // The first pick is read from the first turn that holds a search call: Exa alone, the built in tool alone,
+  // or both at once. The order of two calls inside one turn is kept apart, as firstSearchListed.
   const first = searches[0];
+  const firstTurn = first ? searches.filter((c) => c.turn === first.turn) : [];
   const firstWeb = web.find((c) => c.kind === 'search' || c.kind === 'fetch');
+  const firstWebTurn = firstWeb ? web.filter((c) => c.turn === firstWeb.turn && (c.kind === 'search' || c.kind === 'fetch')) : [];
+  /** @param {Call[]} group @returns {Pick} */
+  const pick = (group) => {
+    const b = group.some((c) => c.side === 'builtin');
+    const x = group.some((c) => c.side === 'exa');
+    return b && x ? 'both' : x ? 'exa' : b ? 'builtin' : 'none';
+  };
+  const webKinds = new Set(firstWebTurn.map((c) => c.kind));
   const sum = (/** @type {Side} */ side, /** @type {string} */ kind) => calls.filter((c) => c.side === side && c.kind === kind).length;
   const chars = (/** @type {Side} */ side) => calls.filter((c) => c.side === side).reduce((n, c) => n + (c.resultChars || 0), 0);
   /** @type {('builtin' | 'exa')[]} */
@@ -165,9 +202,11 @@ export function parseRun(streamText, opts) {
     calls,
     sequence: calls.filter((c) => c.side !== 'other').map((c) => (c.side === 'builtin' ? 'B' : 'E') + (c.kind === 'fetch' ? 'f' : '')).join(' '),
     stoppedEarly,
-    firstSearchSide: first ? /** @type {'builtin' | 'exa'} */ (first.side) : 'none',
-    firstWebSide: firstWeb ? /** @type {'builtin' | 'exa'} */ (firstWeb.side) : 'none',
-    firstWebKind: firstWeb ? /** @type {'search' | 'fetch'} */ (firstWeb.kind) : 'none',
+    firstSearchSide: pick(firstTurn),
+    firstSearchListed: first ? /** @type {'builtin' | 'exa'} */ (first.side) : 'none',
+    firstWebSide: pick(firstWebTurn),
+    firstWebKind: webKinds.size === 0 ? 'none' : webKinds.size > 1 ? 'mixed' : /** @type {'search' | 'fetch'} */ ([...webKinds][0]),
+    helperWebCalls: web.filter((c) => c.helper).length,
     sidesUsed,
     searchCalls: { builtin: sum('builtin', 'search'), exa: sum('exa', 'search') },
     fetchCalls: { builtin: sum('builtin', 'fetch'), exa: sum('exa', 'fetch') },

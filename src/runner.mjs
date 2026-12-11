@@ -116,7 +116,8 @@ function findClaude() {
   }
   throw new Error('Claude Code was not found. Install it, or set AGENTPICK_CLAUDE to the full path of the program.');
 }
-const CLAUDE = findClaude();
+// Looked up only when sessions will run, so that --meta-only works on a machine without Claude Code.
+const CLAUDE = metaOnly ? '' : findClaude();
 
 /** @param {Condition} c @returns {string[]} arguments for the wording proxy */
 function proxyArgs(c) {
@@ -354,9 +355,11 @@ async function main() {
   const startedAt = new Date().toISOString();
   const runDate = new Date().toLocaleDateString('en-CA');
 
+  // What each condition shows the agent is read once, here, before the runs. A refresh of the run details
+  // (--meta-only) never reads it again: a later look at a live server could show texts that no run ever saw.
   /** @type {Record<string, { name: string, description: string }[]>} */
   const shown = {};
-  for (const c of conditions) {
+  for (const c of metaOnly ? [] : conditions) {
     if (c.hosted && c.url) {
       const info = await hostedInfo(c.url);
       hostedFacts[c.id] = { instructions: info.instructions, version: info.version };
@@ -459,10 +462,17 @@ async function main() {
   const metaPath = path.join(publicDir, 'meta.json');
   /** @type {any} */
   const earlier = fs.existsSync(metaPath) ? JSON.parse(fs.readFileSync(metaPath, 'utf8')) : null;
-  const nowConditions = conditions.map((c) => ({ ...c, toolsShown: shown[c.id], instructions: instructionsOf(c), projectLine: c.projectFile ? fs.readFileSync(path.resolve(ROOT, c.projectFile), 'utf8').trim() : '', skills: skillsOf(c), serverVersion: c.hosted && hostedFacts[c.id] ? hostedFacts[c.id].version : officialServerVersion() }));
-  const mergedConditions = !metaOnly && earlier && Array.isArray(earlier.conditions)
-    ? [...earlier.conditions.filter((/** @type {any} */ e) => !nowConditions.some((n) => n.id === e.id)), ...nowConditions]
-    : nowConditions;
+  /** @type {any[]} */
+  const earlierConditions = earlier && Array.isArray(earlier.conditions) ? earlier.conditions : [];
+  if (metaOnly && earlierConditions.length === 0) {
+    console.error('No run details to refresh for label ' + label + '.');
+    process.exit(2);
+  }
+  // The first description stored for a condition stays: it is what the runs of that condition were shown.
+  const nowConditions = conditions
+    .filter((c) => !earlierConditions.some((e) => e.id === c.id))
+    .map((c) => ({ ...c, toolsShown: shown[c.id], instructions: instructionsOf(c), projectLine: c.projectFile ? fs.readFileSync(path.resolve(ROOT, c.projectFile), 'utf8').trim() : '', skills: skillsOf(c), serverVersion: c.hosted && hostedFacts[c.id] ? hostedFacts[c.id].version : officialServerVersion(), readAt: startedAt }));
+  const mergedConditions = metaOnly ? earlierConditions : [...earlierConditions, ...nowConditions];
   const allRecords = fs.existsSync(recordsPath)
     ? fs.readFileSync(recordsPath, 'utf8').split(/\r?\n/).filter((l) => l.trim()).map((l) => JSON.parse(l))
     : [];
@@ -470,13 +480,15 @@ async function main() {
   const latestById = new Map();
   for (const r of allRecords) latestById.set(r.runId, r);
   const invalidTotal = [...latestById.values()].filter((r) => !r.valid).length;
+  const times = [...latestById.values()].map((r) => String(r.at || '')).filter(Boolean).sort();
   const meta = {
     label,
     mode,
     toolset,
     runDate: earlier && earlier.runDate ? earlier.runDate : runDate,
-    startedAt: earlier && earlier.startedAt ? earlier.startedAt : startedAt,
-    endedAt: new Date().toISOString(),
+    // the time of the first and of the last recorded run
+    startedAt: times.length ? times[0] : startedAt,
+    endedAt: times.length ? times[times.length - 1] : startedAt,
     model,
     repeats: metaOnly && earlier && earlier.repeats ? earlier.repeats : repeats,
     questionsFile: path.relative(ROOT, questionsFile).replace(/\\/g, '/'),
