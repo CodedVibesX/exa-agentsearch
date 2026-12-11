@@ -353,7 +353,9 @@ export function buildSummary(first, full, replication, questionFile, arms = []) 
     const hasRuns = (/** @type {string} */ id) => Boolean(rowOfSource(id) && rowOfSource(id).runs > 0);
     const clean = (/** @type {string} */ id) => hasRuns(id) && rowOfSource(id).refusedAfterPick === 0;
     const lists = grid.headline.candidates.filter((/** @type {string[]} */ ids) => ids.every(hasRuns));
-    const ids = lists.find((/** @type {string[]} */ l) => l.every(clean)) || lists[0] || [];
+    // no list is complete (a small run of one's own, for example): lead with the rows that exist
+    const partial = grid.headline.candidates.map((/** @type {string[]} */ l) => l.filter(hasRuns)).sort((/** @type {string[]} */ x, /** @type {string[]} */ y) => y.length - x.length)[0] || [];
+    const ids = lists.find((/** @type {string[]} */ l) => l.every(clean)) || lists[0] || partial;
     summary.headline = {
       scope: armIndex >= 0 ? 'arms.' + armIndex : '',
       title: armIndex >= 0 ? source.title : summary.title,

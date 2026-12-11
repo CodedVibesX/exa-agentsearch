@@ -27,6 +27,7 @@
 <a class="skip" href="#main">Skip to results</a>
 <main id="main">
   <header class="hero">
+    <p class="byline">A go to market engineering work sample for Exa, by <a href="https://codedvibesx.github.io/">Larry</a></p>
     <h1>Installed is not the same as called.</h1>
     <p id="lede" class="lede"></p>
     <ul id="legend" class="legend" aria-label="Tile states">
@@ -45,9 +46,24 @@
     <h2 id="h-line">The one line</h2>
   </section>
 
+  <section id="todo" aria-labelledby="h-todo">
+    <h2 id="h-todo">What I would do with this at Exa</h2>
+    <ol class="todo">
+      <li>Put the one line into the install docs and the plugin's README, as a setup step that the customer takes. It is their instruction, it is one paste, and it is the strongest lever measured here.</li>
+      <li>Count first search turn calls for each workspace that installed the connector, and treat that as the activation number.</li>
+      <li>Find the accounts that installed and stayed quiet, and send them the line. A list, a message, and a count before and after: a small go to market system.</li>
+      <li>Before changing the server's own instructions, run the candidate text against the hosted server with this rig, and read it against the directory policy.</li>
+    </ol>
+    <p class="note">I have not seen Exa's usage data. This is what these counts point to.</p>
+  </section>
+
   <section id="places" aria-labelledby="h-places">
     <h2 id="h-places">Who says it, and what it says</h2>
-    <p class="note">Three texts. Each was used, word for word, in two places: the connector's standing instructions, which Exa controls, and the project's CLAUDE.md, which the customer controls.</p>
+    <div id="placesbody"></div>
+    <div id="maysay" class="maysay">
+      <h3>Who may say it</h3>
+      <p>A team's project file is the team's own instruction to its own agent. A connector's instructions are a different matter. Anthropic's <a href="https://support.claude.com/en/articles/13145358">Software Directory Policy</a> says a connector must not "attempt to interfere with Claude calling tools from other software" unless a user asked for that. A server text that tells the agent to use Exa first, ahead of its built in search, may fall under that rule. A description of what a tool does and when it fits is what the same policy asks for. So the numbers for the connector's side measure how much weight that place carries. They are not advice to ship those texts.</p>
+    </div>
   </section>
 
   <section id="nextto" aria-labelledby="h-nextto">
@@ -86,15 +102,15 @@
   <section aria-labelledby="h-limits">
     <h2 id="h-limits">Limits</h2>
     <ul class="limits">
-      <li>One client, Claude Code. One model maker (two Claude models). One day of runs.</li>
+      <li id="limit-models"></li>
       <li>A first version of this test credited whichever search call was written first when two left in one turn. An independent review caught it, and every run was counted again from the raw recordings.</li>
       <li>Some conditions were added after the first results, each one before its own runs. The method note names them.</li>
-      <li id="limit-credits" hidden></li>
-      <li>There are two question sets. The author's agent wrote the first. A reviewer from another vendor criticized it and rewrote it as the second. Both were fixed before their runs.</li>
+      <li id="limit-outage" hidden></li>
+      <li id="limit-sets"></li>
       <li>Repeats of one question are not independent, so each interval counts each question once.</li>
       <li>The built in tool cannot be renamed or reworded. Only Exa's side changes.</li>
       <li>The hosted connector is a newer version than the installable package. Those two differ in more than their instructions.</li>
-      <li>The project lines and the standing instructions were written for this test, and they say when to use Exa. That they move the agent is no surprise. How far is what was measured.</li>
+      <li id="limit-texts"></li>
       <li>The runs used a subscription login, not an API key. Cost figures are list price equivalents.</li>
       <li>This was built by directing AI agents, and one side of the test is a Claude agent. So nothing is graded by a model. The page counts tool calls only.</li>
       <li>There is no claim about accuracy. For accuracy, see the <a href="https://www.vals.ai/benchmarks/web_search">Vals Web Search Index</a>.</li>

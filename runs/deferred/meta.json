@@ -4,7 +4,7 @@
   "toolset": "default",
   "runDate": "2026-12-10",
   "startedAt": "2026-12-11T00:36:17.546Z",
-  "endedAt": "2026-12-11T02:34:58.486Z",
+  "endedAt": "2026-12-11T03:15:34.857Z",
   "model": "claude-sonnet-5-5",
   "repeats": 3,
   "questionsFile": "questions/questions.json",

@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './env.mjs';
 
-/** @typedef {{ from: string, to: string | null, note?: string }} Outage */
+/** @typedef {{ from: string, to: string | null, note?: string, removedAndRunAgain?: Record<string, number> }} Outage */
 
 export const OUTAGE_REASON = 'the session ran while Exa refused calls for lack of credits';
 
@@ -16,7 +16,7 @@ export function loadOutage() {
   const file = path.join(ROOT, 'runs', 'outage.json');
   if (!fs.existsSync(file)) return null;
   const o = JSON.parse(fs.readFileSync(file, 'utf8'));
-  return typeof o.from === 'string' ? { from: o.from, to: typeof o.to === 'string' ? o.to : null, note: o.note } : null;
+  return typeof o.from === 'string' ? { from: o.from, to: typeof o.to === 'string' ? o.to : null, note: o.note, removedAndRunAgain: o.removedAndRunAgain } : null;
 }
 
 /**

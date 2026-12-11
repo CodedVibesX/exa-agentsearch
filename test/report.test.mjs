@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildSummary, buildArm, renderMarkdown, renderReadmeBlock, allArms, ARM_TITLES } from '../src/report.mjs';
+import { buildSummary, buildArm, renderMarkdown, renderReadmeBlock, renderReadmeCounts, withReadmeBlocks, allArms, ARM_TITLES } from '../src/report.mjs';
 import { questionFile, meta, records, fullRuns, replicationRuns, deferredRuns } from './fixtures/report.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -100,20 +100,26 @@ test('summary.headline: the arm and rows named in conditions/grid.json', () => {
   assert.equal(s.headline.scope, 'arms.1');
   assert.equal(s.headline.title, ARM_TITLES.deferred);
   assert.equal(s.headline.toolset, 'default');
-  assert.deepEqual(s.headline.rows.map((r) => r.condition), GRID.headline.rows);
+  assert.deepEqual(s.headline.rows.map((r) => r.condition), GRID.headline.candidates[0]);
   const want = {
     hosted: { runs: 6, decided: 5, exaAny: 3, exa: 2, both: 1, builtin: 2, none: 1 },
     plugin: { runs: 6, decided: 5, exaAny: 4, exa: 3, both: 1, builtin: 1, none: 1 },
     hostedline: { runs: 3, decided: 2, exaAny: 2, exa: 1, both: 1, builtin: 0, none: 1 },
   };
-  for (const r of s.headline.rows) assert.deepEqual(r, { condition: r.condition, label: labelOf(r.condition), ...want[r.condition] });
+  for (const r of s.headline.rows) {
+    const { interval, ...counts } = r;
+    assert.deepEqual(counts, { condition: r.condition, label: labelOf(r.condition), ...want[r.condition] });
+    assert.ok(Array.isArray(interval) && interval[0] <= r.exaAny / r.decided && interval[1] >= r.exaAny / r.decided, 'the interval holds the share');
+  }
   assert.equal(s.meta.totalRuns, 12 + 12 + 15);
 });
 
 test('summary.headline: falls back when a headline row has no runs', () => {
   const s = buildSummary(first(), null, null, questionFile, [deferredArm({ withoutHostedline: true })]);
   assert.equal(s.headline.scope, 'arms.0');
-  assert.deepEqual(s.headline.rows.map((r) => r.condition), GRID.headline.fallbackRows.filter((id) => id === 'hosted'));
+  // no list of headline rows is complete in this arm, so the page leads with the rows that exist
+  assert.ok(s.headline.rows.length > 0 && s.headline.rows.every((r) => r.runs > 0));
+  assert.ok(!s.headline.rows.some((r) => r.condition === 'hostedline'));
   // without the headline arm, the main test leads, with the fallback rows it has
   const plain = buildSummary(first(), null, null, questionFile);
   assert.equal(plain.headline.scope, '');
@@ -197,6 +203,14 @@ test('renderReadmeBlock: each headline count once in the bold first line, no bla
   assert.equal([...lines[0].matchAll(/\d+ of \d+/g)].length, s.headline.rows.length);
   noBlanks(block, 'README block');
   assert.match(block, /^44 runs on 2026-12-10 /m);
+  assert.match(block, /^95% intervals for the rows in bold/m);
+  const counts = renderReadmeCounts(s);
+  noBlanks(counts, 'README counts block');
+  assert.match(counts, /^The same three texts in two places, word for word:$/m);
+  assert.match(counts, /^\| Arm \| Valid runs \| Dropped \| Refused after the pick \|$/m);
+  const both = withReadmeBlocks('a\n<!-- results:start -->\nSTALE_TEXT\n<!-- results:end -->\nb\n<!-- counts:start -->\nSTALE_TEXT\n<!-- counts:end -->\nc\n', s);
+  assert.ok(both.includes(block) && both.includes(counts) && !both.includes('STALE_TEXT'));
+  assert.ok(both.startsWith('a\n') && both.endsWith('c\n'));
 
   const plain = renderReadmeBlock(buildSummary(first(), null, null, questionFile));
   assert.match(plain.split('\n')[0], /: 3 of 5\.\*\*$/);

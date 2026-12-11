@@ -51,8 +51,13 @@ if (!chrome) {
 
 const get = (obj, p) => (p === '' ? obj : p.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj));
 // The same printing rules as docs/app.js.
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 function fmt(v, how) {
   if (v == null) return 'n/a';
+  if (how === 'word' || how === 'Word') {
+    const w = WORDS[v] != null ? WORDS[v] : Number(v).toLocaleString('en-US');
+    return how === 'Word' ? w.charAt(0).toUpperCase() + w.slice(1) : w;
+  }
   if (how === 'pct') return Math.round(v * 100) + '%';
   if (how === 'int') return Math.round(v).toLocaleString('en-US');
   if (how === 'f1') return Number(v).toFixed(1);
@@ -72,6 +77,12 @@ const calc = {
   },
   seqCount: () => data.full.sequences.length,
   fullAnyExa: () => (data.full.sidesUsed.both || 0) + (data.full.sidesUsed.exaOnly || 0),
+  // Counts typed in words in static copy: each is checked against the data here.
+  modelCount: () => new Set([data.meta.model, ...(data.arms || []).map((a) => a.model), data.replication ? data.replication.model : null, data.full ? data.full.model : null].filter(Boolean)).size,
+  questionSets: () => new Set([data, ...(data.arms || [])].map((a) => (a.perQuestion || []).map((q) => q.text).join('\n'))).size,
+  ourInstructions: () => data.conditions.filter((c) => c.instructions && !c.hosted).length,
+  gridTexts: () => data.grid.texts.length,
+  gridPlaces: () => data.grid.places.length,
   kindSum: (scope, cond, which, field) => part(scope).firstSearch.byConditionAndClass
     .filter((r) => r.condition === cond && (which === 'quick' ? r.class === 'quick' : r.class !== 'quick'))
     .reduce((n, r) => n + (r[field] || 0), 0),
@@ -111,7 +122,7 @@ try {
 
     const facts = await page.evaluate(() => {
       const nums = [...document.querySelectorAll('[data-path]')].map((e) => ({ path: e.dataset.path, how: e.dataset.fmt, text: e.textContent }));
-      const calcs = [...document.querySelectorAll('[data-calc]')].map((e) => ({ name: e.dataset.calc, args: JSON.parse(e.dataset.args || '[]'), text: e.textContent }));
+      const calcs = [...document.querySelectorAll('[data-calc]')].map((e) => ({ name: e.dataset.calc, how: e.dataset.fmt, args: JSON.parse(e.dataset.args || '[]'), text: e.textContent }));
       const tiles = [...document.querySelectorAll('.tiles[data-set][data-cond]')].map((t) => {
         const o = { set: t.dataset.set, scope: t.dataset.scope || '', cond: t.dataset.cond };
         for (const k of ['exa', 'both', 'builtin', 'none', 'missing']) o[k] = t.querySelectorAll('.tile.' + k).length;
@@ -133,7 +144,7 @@ try {
       const clone3 = document.body.cloneNode(true);
       clone3.querySelectorAll('.rerun,code,pre,script').forEach((e) => e.remove());
       const codeIds = [...document.querySelectorAll('code')].filter((c) => !c.closest('.rerun') && !c.closest('.steps')).map((c) => c.textContent.trim());
-      const order = ['strip', 'line', 'places', 'nextto', 'full', 'arms', 'h-tested', 'grid', 'wordings'].map((id) => document.getElementById(id));
+      const order = ['strip', 'line', 'todo', 'places', 'nextto', 'full', 'arms', 'h-tested', 'grid', 'wordings'].map((id) => document.getElementById(id));
       const inOrder = order.every((e, i) => e && (i === 0 || (order[i - 1].compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING)));
       const meta = (sel) => { const m = document.querySelector(sel); return m ? m.getAttribute('content') : null; };
       return {
@@ -151,6 +162,43 @@ try {
         steps: [...document.querySelectorAll('.steps code')].map((c) => c.textContent.trim()),
         readMarks: document.querySelectorAll('.seq .tile.read').length,
         readLegend: document.querySelectorAll('#fullbody .legend .tile.read').length,
+        // Round three.
+        bigSizes: [...document.querySelectorAll('#strip .big:not(.none)')].map((b) => { const cs = getComputedStyle(b); return { size: parseFloat(cs.fontSize), weight: cs.fontWeight, k: getComputedStyle(b.querySelector('.k')).color }; }),
+        heroSubs: [...document.querySelectorAll('#strip .sub')].map((e) => e.textContent),
+        byline: (() => {
+          const b = document.querySelector('.hero .byline');
+          const h1 = document.querySelector('h1');
+          if (!b) return null;
+          const a = b.querySelector('a');
+          return { text: b.textContent.trim(), href: a ? a.getAttribute('href') : null, link: a ? a.textContent.trim() : null, before: !!(b.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING), top: Math.round(b.getBoundingClientRect().top + scrollY) };
+        })(),
+        nexttoHeight: Math.round(document.getElementById('nextto').getBoundingClientRect().height),
+        mixOpen: document.querySelectorAll('#nextto > .mixwrap table.mix').length,
+        mixFolded: [...document.querySelectorAll('#nextto details.mixfold')].map((d) => d.open),
+        dropped: [...document.querySelectorAll('#fullbody .dropped')].map((e) => e.textContent.trim()),
+        droppedBars: document.querySelectorAll('#fullbody .droplist .bar').length,
+        outage: (() => { const li = document.getElementById('limit-outage'); return li ? { hidden: li.hidden, text: li.textContent } : null; })(),
+        // Numbers in Exa blue outside the hero count, the tiles and the bars.
+        blueNums: (() => {
+          const out = [];
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          let n;
+          while ((n = walker.nextNode())) {
+            if (!/\d/.test(n.nodeValue)) continue;
+            const e = n.parentElement;
+            if (!e || e.closest('#strip .big .k, .tile, .bar, .sw')) continue;
+            const c = getComputedStyle(e).color;
+            if (c === 'rgb(31, 64, 237)') out.push(n.nodeValue.trim());
+          }
+          return out;
+        })(),
+        // The mark for both at once, in every place it is drawn.
+        bothMarks: [...new Set([...document.querySelectorAll('.tile.both, .b-both')].map((e) => getComputedStyle(e).backgroundImage))],
+        nowrapBad: [...document.querySelectorAll('[data-path$="serverVersion"], [data-path$="runDate"], [data-path$="claudeCodeVersion"]')].filter((e) => getComputedStyle(e).whiteSpace !== 'nowrap').length,
+        copyPos: [...document.querySelectorAll('button.copy')].map((b) => { const r = b.getBoundingClientRect(); const w = b.closest('.brow').getBoundingClientRect(); return [Math.round(r.right - w.right), Math.round(w.bottom - r.bottom)]; }),
+        armDiffs: [...document.querySelectorAll('details.arm .diff')].length,
+        mainArmWords: /Main arm/.test(document.body.textContent),
+        sectionHeights: [...document.querySelectorAll('main > section')].map((s) => (s.id || s.getAttribute('aria-labelledby')) + ':' + Math.round(s.getBoundingClientRect().height)),
       };
     });
 
@@ -162,7 +210,7 @@ try {
       checked++;
     }
     for (const c of facts.calcs) {
-      const want = calc[c.name] ? fmt(calc[c.name](...c.args)) : '?';
+      const want = calc[c.name] ? fmt(calc[c.name](...c.args), c.how) : '?';
       if (want !== c.text) problems.push(name + ': count ' + c.name + ' ' + JSON.stringify(c.args) + ' shows ' + c.text + ', expected ' + want);
       checked++;
     }
@@ -255,8 +303,60 @@ try {
     if (name === 'desktop' && rects.some(([, b]) => b > height)) problems.push(name + ': a hero strip ends below the first screen: ' + JSON.stringify(rects));
     if (name === 'phone' && rects.length >= 3 && rects[2][0] >= height) problems.push(name + ': the third hero strip starts below the first screen at ' + rects[2][0] + 'px');
 
+    // Hero numbers: clamp(34px, 4.4vw, 56px), weight 700, the count in Exa blue; the second line carries the interval.
+    const wantBig = Math.min(56, Math.max(34, width * 0.044));
+    for (const b of facts.bigSizes) {
+      if (Math.abs(b.size - wantBig) > 0.6) problems.push(name + ': hero number is ' + b.size + 'px, expected ' + wantBig.toFixed(1) + 'px');
+      if (b.weight !== '700') problems.push(name + ': hero number weight is ' + b.weight);
+      if (b.k !== 'rgb(31, 64, 237)') problems.push(name + ': the hero count is not Exa blue: ' + b.k);
+    }
+    if (data.headline) {
+      data.headline.rows.forEach((r, i) => {
+        if (r.decided > 0 && r.interval && !/95% interval \d+% to \d+%\./.test(facts.heroSubs[i] || '')) problems.push(name + ': hero strip ' + (i + 1) + ' has no 95% interval line: ' + facts.heroSubs[i]);
+        if (r.decided > 0 && !/^of the runs? that searched\./.test(facts.heroSubs[i] || '')) problems.push(name + ': hero strip ' + (i + 1) + ' second line does not start with "of the runs that searched.": ' + facts.heroSubs[i]);
+      });
+    }
+    // The author line: above the h1, first name only, linked to the personal site.
+    const bl = facts.byline;
+    if (!bl) problems.push(name + ': no author line on the first screen');
+    else {
+      if (bl.text !== 'A go to market engineering work sample for Exa, by Larry') problems.push(name + ': author line reads "' + bl.text + '"');
+      if (bl.href !== 'https://codedvibesx.github.io/' || bl.link !== 'Larry') problems.push(name + ': author link is ' + bl.href + ' "' + bl.link + '"');
+      if (!bl.before) problems.push(name + ': the author line is not above the h1');
+      if (bl.top >= height) problems.push(name + ': the author line is below the first screen');
+    }
+    // "Next to, or instead of": one open table, the other arm folded and closed, and a height budget on a phone.
+    if (facts.mixOpen !== 1) problems.push(name + ': next to, or instead of has ' + facts.mixOpen + ' open tables, expected 1');
+    if (facts.mixFolded.some(Boolean)) problems.push(name + ': the second arm of next to, or instead of is open');
+    if (name === 'phone' && facts.nexttoHeight >= 1500) problems.push(name + ': next to, or instead of is ' + facts.nexttoHeight + 'px tall, budget 1500px');
+    // Whole sessions: one muted line per wording with no valid session, no bar.
+    if (data.full) {
+      const want = (data.full.dropped || []).map((d) => d.label + ': not measured.');
+      if (facts.dropped.join('|') !== want.join('|')) problems.push(name + ': dropped wordings in whole sessions show ' + JSON.stringify(facts.dropped) + ', data says ' + JSON.stringify(want));
+      if (facts.droppedBars) problems.push(name + ': a dropped wording has a bar');
+    }
+    // The outage limit: shown with its count when the data has an outage, hidden when not.
+    if (data.outage) {
+      if (!facts.outage || facts.outage.hidden) problems.push(name + ': the data has an outage and the limits do not say so');
+      else {
+        if (!/ran out of credits for a while on the run date/.test(facts.outage.text)) problems.push(name + ': the outage limit reads "' + facts.outage.text + '"');
+        const tot = data.outage.removedAndRunAgain && data.outage.removedAndRunAgain.total;
+        if (tot != null && !facts.outage.text.includes(', ' + fmt(tot) + ' in all,')) problems.push(name + ': the outage limit does not give ' + fmt(tot) + ' runs removed and run again');
+        if (data.meta.totalInvalid > 0 && !facts.outage.text.includes(fmt(data.meta.totalInvalid) + ' ' + (data.meta.totalInvalid === 1 ? 'run is' : 'runs are') + ' dropped for other reasons')) problems.push(name + ': the outage limit does not give the other dropped runs');
+      }
+    } else if (facts.outage && !facts.outage.hidden) problems.push(name + ': an outage limit is shown, the data has none');
+    if (facts.blueNums.length) problems.push(name + ': numbers in Exa blue outside the hero count, tiles and bars: ' + facts.blueNums.slice(0, 8).join(' | '));
+    if (facts.bothMarks.length > 1) problems.push(name + ': "both at once" is drawn ' + facts.bothMarks.length + ' ways: ' + facts.bothMarks.join(' / '));
+    if (facts.nowrapBad) problems.push(name + ': ' + facts.nowrapBad + ' dates or versions may wrap');
+    const cp = [...new Set(facts.copyPos.map((x) => x.join(',')))];
+    if (cp.length > 1) problems.push(name + ': copy buttons sit in different places in their text blocks: ' + cp.join(' / '));
+    if (facts.armDiffs !== facts.repFolds) problems.push(name + ': ' + facts.armDiffs + ' arm descriptions for ' + facts.repFolds + ' other arms');
+    if (facts.mainArmWords) problems.push(name + ': the page calls an arm "Main arm"');
+
     problems.push(...errs.map((e) => name + ': ' + e));
     console.log(name + ' ' + width + 'x' + height + ': ' + checked + ' values compared, ' + tileSets + ' tile sets matched to tables, ' + barParts + ' bar parts, ' + facts.copies.length + ' copy buttons, hero ' + facts.heroConds.join('/') + ' at ' + rects.map(([t, b]) => t + '..' + b).join(' ') + 'px, height ' + facts.height + 'px, overflow ' + facts.overflow + 'px, errors ' + errs.length);
+    console.log('  hero number ' + (facts.bigSizes[0] || {}).size + 'px, next to, or instead of ' + facts.nexttoHeight + 'px tall, dropped wordings ' + facts.dropped.length + ', outage line ' + (facts.outage && !facts.outage.hidden ? 'shown' : 'hidden'));
+    if (process.env.SECTION_HEIGHTS) console.log('  sections ' + facts.sectionHeights.join(' '));
 
     if (shots) {
       fs.mkdirSync(shotDir, { recursive: true });

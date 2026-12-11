@@ -23,9 +23,15 @@ function el(tag, attrs, ...kids) {
   return e;
 }
 
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+
 /** How a value is printed. tools/check_page.mjs holds the same rules. */
 function fmt(v, how) {
   if (v == null) return 'n/a';
+  if (how === 'word' || how === 'Word') {
+    const w = WORDS[v] != null ? WORDS[v] : Number(v).toLocaleString('en-US');
+    return how === 'Word' ? w.charAt(0).toUpperCase() + w.slice(1) : w;
+  }
   if (how === 'pct') return Math.round(v * 100) + '%';
   if (how === 'int') return Math.round(v).toLocaleString('en-US');
   if (how === 'f1') return Number(v).toFixed(1);
@@ -41,8 +47,8 @@ function N(path, value, how) {
 }
 
 /** A number counted from data.json, tagged with the name of the count and its arguments. */
-function C(name, args, value) {
-  return el('span', { 'data-calc': name, 'data-args': JSON.stringify(args) }, fmt(value));
+function C(name, args, value, how) {
+  return el('span', { 'data-calc': name, 'data-args': JSON.stringify(args), 'data-fmt': how || null }, fmt(value, how));
 }
 
 const plural = (n, one, many) => (n === 1 ? one : many);
@@ -165,15 +171,50 @@ function aloneNext(r, p) {
   return parts.flatMap((x, i) => (i ? [', ', x] : [x]));
 }
 
-/** One limit comes with counts: the runs touched when the Exa account of the test ran out of credits. */
+/** Every question set in the data, told apart by its questions: the main arm and each other arm. */
+function questionKey(scope) {
+  const p = scope === 'replication' ? D : part(scope);
+  return (p.perQuestion || []).map((q) => q.text).join('\n');
+}
+function questionSets() {
+  return new Set(['', ...(D.arms || []).map((_, i) => 'arms.' + i)].map(questionKey)).size;
+}
+function modelCount() {
+  return new Set([D.meta.model, ...(D.arms || []).map((a) => a.model), D.replication ? D.replication.model : null, D.full ? D.full.model : null].filter(Boolean)).size;
+}
+/** Wordings whose standing instructions were written for this test (not Exa's hosted connector). */
+function ourInstructions() {
+  return D.conditions.filter((c) => c.instructions && !c.hosted).length;
+}
+
+/** The limits that come from the data: the outage window, and the counts typed in words. */
 function renderLimits() {
-  const li = document.getElementById('limit-credits');
+  const li = document.getElementById('limit-outage');
   const m = D.meta;
-  if (!li || !(m.totalInvalid > 0 || m.totalRefusedAfterPick > 0)) return;
-  li.hidden = false;
-  li.append('The Exa account of this test ran out of credits late in the evening, and Exa refused calls from then on. ',
-    N('meta.totalInvalid', m.totalInvalid), ' ', plural(m.totalInvalid, 'run was', 'runs were'), ' dropped because a refusal came before the pick or inside a whole session. In ',
-    N('meta.totalRefusedAfterPick', m.totalRefusedAfterPick), ' more the refusal came after the pick, so the pick counts.');
+  const o = D.outage;
+  if (li && o) {
+    li.hidden = false;
+    const tot = o.removedAndRunAgain && o.removedAndRunAgain.total != null ? o.removedAndRunAgain.total : null;
+    li.append(el('span', {}, 'The Exa account of this test ran out of credits for a while on the run date. Every run that ended in that window',
+      tot != null ? [', ', N('outage.removedAndRunAgain.total', tot), ' in all,'] : null, ' was removed, whatever it did, and run again.'));
+    if (m.totalInvalid > 0) li.append(' ', N('meta.totalInvalid', m.totalInvalid), ' ', plural(m.totalInvalid, 'run is', 'runs are'), ' dropped for other reasons named in the method note.');
+  }
+  const mk = document.getElementById('limit-models');
+  const n = modelCount();
+  mk.append('One client, Claude Code. One model maker (', C('modelCount', [], n, 'word'), ' Claude ', plural(n, 'model', 'models'), '). One day of runs.');
+  const qs = document.getElementById('limit-sets');
+  const k = questionSets();
+  if (k > 1) qs.append('There are ', C('questionSets', [], k, 'word'), ' question sets. The author\'s agent wrote the first. A reviewer from another vendor criticized it and rewrote it as the second. Both were fixed before their runs.');
+  else qs.remove();
+  const tx = document.getElementById('limit-texts');
+  const t = ourInstructions();
+  tx.append('The project lines, and the standing instructions in ', C('ourInstructions', [], t, 'word'), ' of the conditions, were written for this test. That they move the agent is no surprise. How far, and from which place, is what was measured.');
+}
+
+/** "95% interval X% to Y%." for a row with an interval. */
+function intervalText(r, p) {
+  if (!r.interval) return null;
+  return [' ', el('span', { class: 'ivl' }, '95% interval ', N(p + '.interval.0', r.interval[0], 'pct'), ' to ', N(p + '.interval.1', r.interval[1], 'pct'), '.')];
 }
 
 function renderHero() {
@@ -183,11 +224,17 @@ function renderHero() {
   const lede = document.getElementById('lede');
   const first = rows[0];
   const last = rows[rows.length - 1];
-  if (rows.length > 1 && first.condition === 'hosted' && last.condition === 'hostedline' && first.decided > 0) {
+  const lastP = 'headline.rows.' + (rows.length - 1);
+  if (rows.length > 1 && first.condition === 'hosted' && last.condition === 'hostedline' && first.decided > 0 && last.decided > 0) {
     // the plain sentence for the rows the published report leads with
     lede.append('With Exa\'s hosted connector installed in Claude Code, the agent called Exa in its first search turn in ',
       N('headline.rows.0.exaAny', first.exaAny), ' of ', N('headline.rows.0.decided', first.decided), ' runs that searched. With one line added to the project\'s CLAUDE.md: ',
-      N('headline.rows.' + (rows.length - 1) + '.exaAny', last.exaAny), ' of ', N('headline.rows.' + (rows.length - 1) + '.decided', last.decided), '.');
+      N(lastP + '.exaAny', last.exaAny), ' of ', N(lastP + '.decided', last.decided), '.');
+  } else if (rows.length > 1 && first.condition === 'hosted' && last.condition === 'projectline' && first.decided > 0 && last.decided > 0) {
+    // the rows the report picks when the outage touched the hosted line
+    lede.append('With Exa\'s hosted connector installed in Claude Code, the agent called Exa in its first search turn in ',
+      N('headline.rows.0.exaAny', first.exaAny), ' of ', N('headline.rows.0.decided', first.decided), ' runs that searched. With Exa\'s package and one line in the project\'s CLAUDE.md: ',
+      N(lastP + '.exaAny', last.exaAny), ' of ', N(lastP + '.decided', last.decided), '.');
   } else if (rows.length > 1 && isProjectLine(last.condition) && first.decided > 0) {
     lede.append('With ', N('headline.rows.0.label', first.label, 'lc'), ' in Claude Code, the agent called Exa in its first search turn in ',
       N('headline.rows.0.exaAny', first.exaAny), ' of ', N('headline.rows.0.decided', first.decided), ' runs that searched. With one line added to the project\'s CLAUDE.md: ',
@@ -202,9 +249,9 @@ function renderHero() {
   rows.forEach((r, i) => {
     const p = 'headline.rows.' + i;
     const big = r.decided > 0
-      ? el('div', { class: 'big' }, 'Exa in ', el('span', { class: 'k' }, N(p + '.exaAny', r.exaAny)), ' of ', N(p + '.decided', r.decided), ' ', plural(r.decided, 'run', 'runs'), ' that searched')
-      : el('div', { class: 'big' }, r.runs > 0 ? 'No run searched' : 'Not run yet');
-    const sub = r.decided > 0 ? el('div', { class: 'sub' }, aloneNext(r, p)) : null;
+      ? el('div', { class: 'big' }, 'Exa in ', el('span', { class: 'k' }, N(p + '.exaAny', r.exaAny)), ' of ', N(p + '.decided', r.decided))
+      : el('div', { class: 'big none' }, r.runs > 0 ? 'No run searched' : 'Not run yet');
+    const sub = r.decided > 0 ? el('div', { class: 'sub' }, 'of the ', plural(r.decided, 'run', 'runs'), ' that searched. ', aloneNext(r, p), '.', intervalText(r, p)) : null;
     const wrap = el('div', { class: 'twrap' });
     if (i === 0) {
       // Tiny labels over the groups of columns, on the first strip only.
@@ -258,8 +305,8 @@ function copyButton(pre, label, path) {
 /** A labeled text block with its own copy button. */
 function copyBlock(label, owner, textPath, text) {
   const p = el('pre', { class: 'desc line' }, N(textPath, text));
-  const tag = el('span', { class: 'own ' + owner }, owner === 'exa' ? 'Exa\'s own text' : 'written for this test');
-  return [el('div', { class: 'brow' }, el('span', { class: 'bt' }, label, ' ', tag), copyButton(p, label.textContent || label, textPath)), p];
+  const tag = el('span', { class: 'tagline' }, 'Text: ', el('span', { class: 'own ' + owner }, owner === 'exa' ? 'Exa\'s own text' : 'written for this test'));
+  return [el('div', { class: 'brow' }, el('div', { class: 'bt' }, el('span', { class: 'bl' }, label), tag), copyButton(p, label.textContent || label, textPath)), p];
 }
 
 /** Sum of a field over the kinds of question of one wording in one arm: every kind but quick facts, or quick facts alone. */
@@ -317,25 +364,52 @@ function cellCount(scope, id) {
   return [el('span', { class: 'kn' }, N(x.p + '.exaAny', x.r.exaAny), ' of ', N(x.p + '.decided', x.r.decided)), el('span', { class: 'ka' }, N(x.p + '.exa', x.r.exa), ' alone')];
 }
 
+/** For the connector's column: the package version its cells were measured on, from the data. */
+function serverNote(placeId) {
+  const cells = (D.grid.cells || {})[placeId] || {};
+  const seen = [];
+  for (const id of Object.values(cells)) {
+    const i = D.conditions.findIndex((c) => c.id === id);
+    if (i < 0 || !D.conditions[i].serverVersion || D.conditions[i].hosted) continue;
+    if (!seen.some((x) => x.v === D.conditions[i].serverVersion)) seen.push({ v: D.conditions[i].serverVersion, i });
+  }
+  if (!seen.length) return null;
+  const vers = seen.flatMap((x, k) => [k ? ', ' : '', N('conditions.' + x.i + '.serverVersion', x.v)]);
+  return ['measured on the installable package, ', plural(seen.length, 'version ', 'versions '), vers, ', where this text is the only standing instruction'];
+}
+
 function renderPlaces() {
   const g = D.grid;
   const sec = document.getElementById('places');
   if (!g) { sec.hidden = true; return; }
+  const body = document.getElementById('placesbody');
+  body.append(el('p', { class: 'note' }, C('gridTexts', [], g.texts.length, 'Word'), ' ', plural(g.texts.length, 'text', 'texts'), '. Each was used, word for word, in ', C('gridPlaces', [], g.places.length, 'word'), ' places: the connector\'s standing instructions, which Exa controls, and the project\'s CLAUDE.md, which the customer controls.'));
   const scopes = [D.headline.scope || '', ''].filter((s, i, a) => a.indexOf(s) === i);
   for (const scope of scopes) {
     const box = el('div', { class: 'pgrid' });
-    box.append(el('div', { class: 'prow phead' }, el('span', {}, ''), g.places.map((pl, pi) => el('span', { class: 'ph' }, N('grid.places.' + pi + '.label', pl.label), el('span', { class: 'who' }, N('grid.places.' + pi + '.who', pl.who))))));
+    box.append(el('div', { class: 'prow phead' }, el('span', {}, ''), g.places.map((pl, pi) => {
+      const sn = pl.id === 'server' ? serverNote(pl.id) : null;
+      return el('span', { class: 'ph' + (pl.id === 'project' ? ' projcol' : '') }, N('grid.places.' + pi + '.label', pl.label), el('span', { class: 'who' }, N('grid.places.' + pi + '.who', pl.who)), sn ? el('span', { class: 'snote' }, sn) : null);
+    })));
     g.texts.forEach((t, ti) => {
       box.append(el('div', { class: 'prow' },
         el('span', { class: 'pt' }, N('grid.texts.' + ti + '.label', t.label)),
-        g.places.map((pl, pi) => el('span', { class: 'pc' + (pl.id === 'project' ? ' withline' : '') }, el('span', { class: 'pl' }, N('grid.places.' + pi + '.label', pl.label)), cellCount(scope, (g.cells[pl.id] || {})[t.id])))));
+        g.places.map((pl, pi) => el('span', { class: 'pc' }, el('span', { class: 'pl' }, N('grid.places.' + pi + '.label', pl.label)), cellCount(scope, (g.cells[pl.id] || {})[t.id])))));
     });
-    sec.append(el('h3', {}, titleOf(scope)), box);
+    body.append(el('h3', {}, titleOf(scope)), box);
   }
-  sec.append(el('p', { class: 'note' }, 'A cell reads: runs in which Exa was called in the first search turn, of the runs that searched, and how many of those called Exa alone.'));
+  const si = g.places.findIndex((pl) => pl.id === 'server');
+  const sn = si >= 0 ? serverNote('server') : null;
+  body.append(el('p', { class: 'note' }, 'A cell reads: runs in which Exa was called in the first search turn, of the runs that searched, and how many of those called Exa alone.',
+    // On a phone the column heads are hidden: who controls each place, and the version note, go here.
+    el('span', { class: 'phoneonly' }, g.places.map((pl, pi) => [' ', N('grid.places.' + pi + '.label', pl.label), ': ', N('grid.places.' + pi + '.who', pl.who, 'lc'),
+      pl.id === 'server' && sn ? [', ', sn] : null, '.']))));
+  // "Who may say it" (static, in index.html) goes right after the grids.
+  const may = document.getElementById('maysay');
+  if (may) body.append(may);
   g.texts.forEach((t, ti) => {
     const lbl = el('span', { class: 'tl' }, N('grid.texts.' + ti + '.label', t.label));
-    sec.append(...copyBlock(lbl, 'ours', 'grid.texts.' + ti + '.text', t.text));
+    body.append(...copyBlock(lbl, 'ours', 'grid.texts.' + ti + '.text', t.text));
   });
 }
 
@@ -349,25 +423,24 @@ function bar(r, p) {
   return b;
 }
 
-/** One row per wording of an arm: a bar in four parts and the counts in words. */
-function countRows(scope, opts) {
+/** One compact table per arm: a row per wording, the four counts, a small bar, and the interval on wider screens. */
+function mixTable(scope) {
   const p = part(scope);
-  const box = el('div', { class: 'crows' + (opts && opts.compact ? ' compact' : '') });
-  p.firstSearch.byCondition.forEach((r, i) => {
+  const head = el('tr', {},
+    el('th', { scope: 'col', class: 'wl' }, 'Wording'),
+    PARTS.map((s) => el('th', { scope: 'col', class: 'n' }, s === 'both' ? 'Both at once' : STATE_TEXT[s])),
+    el('th', { scope: 'col', class: 'bc' }, el('span', { class: 'sr' }, 'Share of runs')),
+    el('th', { scope: 'col', class: 'iv' }, '95% interval'));
+  const body = p.firstSearch.byCondition.map((r, i) => {
     const rp = pre(scope) + 'firstSearch.byCondition.' + i;
-    let txt;
-    if (r.runs === 0) txt = el('span', { class: 'main' }, 'Not run yet');
-    else if (r.decided === 0) txt = el('span', { class: 'main' }, 'No search call in any run');
-    else {
-      txt = [
-        el('span', { class: 'main' }, 'Exa in ', el('b', { class: 'k' }, N(rp + '.exaAny', r.exaAny)), ' of ', N(rp + '.decided', r.decided), ' ', plural(r.decided, 'run', 'runs'), ' that searched'),
-        el('span', { class: 'sub' }, N(rp + '.exa', r.exa), ' alone, ', N(rp + '.both', r.both), ' next to the built in search, ', N(rp + '.builtin', r.builtin), ' built in alone, ', N(rp + '.none', r.none), ' with no search call, of ', N(rp + '.runs', r.runs), ' ', plural(r.runs, 'run', 'runs'), '.'),
-        r.interval ? el('span', { class: 'sub' }, ' 95% interval ', N(rp + '.interval.0', r.interval[0], 'pct'), ' to ', N(rp + '.interval.1', r.interval[1], 'pct'), ', counting each question once.') : null,
-      ];
-    }
-    box.append(el('div', { class: 'crow' }, el('div', { class: 'cl' }, labelOf(scope, r.condition)), bar(r, rp), el('div', { class: 'ct' }, txt)));
+    const label = el('th', { scope: 'row', class: 'wl' }, labelOf(scope, r.condition));
+    if (r.runs === 0) return el('tr', { class: 'notrun' }, label, el('td', { class: 'nr', colspan: '6' }, 'Not run yet'));
+    return el('tr', {}, label,
+      PARTS.map((s) => el('td', { class: 'n' }, N(rp + '.' + s, r[s]))),
+      el('td', { class: 'bc' }, bar(r, rp)),
+      el('td', { class: 'iv' }, r.interval ? [N(rp + '.interval.0', r.interval[0], 'pct'), ' to ', N(rp + '.interval.1', r.interval[1], 'pct')] : 'n/a'));
   });
-  return box;
+  return el('div', { class: 'mixwrap' }, el('table', { class: 'mix' }, el('thead', {}, head), el('tbody', {}, body)));
 }
 
 function barLegend() {
@@ -380,16 +453,29 @@ function toolSearchText(scope) {
   if (!ts) return null;
   const fr = ts.firstRequest || {};
   const p = pre(scope) + 'toolSearch';
-  return el('p', { class: 'note' }, 'In this tool set the agent sees only tool names until it loads one. ', N(p + '.withToolSearch', ts.withToolSearch), ' of ', N(p + '.runs', ts.runs), ' runs used that loading step. Its first request asked by name for a built in tool alone in ',
-    N(p + '.firstRequest.builtInByName', fr.builtInByName), ', for a built in tool and an Exa tool together in ', N(p + '.firstRequest.both', fr.both), ', for an Exa tool alone in ', N(p + '.firstRequest.connectorByName', fr.connectorByName),
-    fr.otherByName != null ? [', for some other tool in ', N(p + '.firstRequest.otherByName', fr.otherByName)] : null, ', and used keywords in ', N(p + '.firstRequest.byKeyword', fr.byKeyword), '.');
+  return el('p', { class: 'note ts' }, 'Here tools sit behind a loading step, used in ', N(p + '.withToolSearch', ts.withToolSearch), ' of ', N(p + '.runs', ts.runs), ' runs. Its first request named a built in tool alone in ',
+    N(p + '.firstRequest.builtInByName', fr.builtInByName), ', built in and Exa together in ', N(p + '.firstRequest.both', fr.both), ', Exa alone in ', N(p + '.firstRequest.connectorByName', fr.connectorByName),
+    fr.otherByName ? [', another tool in ', N(p + '.firstRequest.otherByName', fr.otherByName)] : null, fr.byKeyword ? [', and used keywords in ', N(p + '.firstRequest.byKeyword', fr.byKeyword)] : null, '.',
+    installedText(scope));
+}
+
+/** The same count for the connector as installed, where no text of this test is in play. */
+function installedText(scope) {
+  const t = part(scope).toolSearchInstalled;
+  if (!t || !t.withToolSearch) return null;
+  const p = pre(scope) + 'toolSearchInstalled';
+  const fr = t.firstRequest || {};
+  return [' With the connector as installed: a built in tool alone in ', N(p + '.firstRequest.builtInByName', fr.builtInByName), ' of ', N(p + '.withToolSearch', t.withToolSearch), '.'];
 }
 
 function renderNextTo() {
   const sec = document.getElementById('nextto');
-  sec.append(barLegend());
+  sec.append(barLegend(), el('p', { class: 'note' }, 'Counts are runs. The interval belongs to Exa alone plus both at once, of the runs that searched, and each interval counts each question once.'));
   const scopes = [D.headline.scope || '', ''].filter((s, i, a) => a.indexOf(s) === i);
-  for (const scope of scopes) sec.append(el('h3', {}, titleOf(scope)), toolSearchText(scope), countRows(scope));
+  scopes.forEach((scope, i) => {
+    if (i === 0) sec.append(el('h3', {}, titleOf(scope)), toolSearchText(scope), mixTable(scope));
+    else sec.append(el('details', { class: 'fold mixfold' }, el('summary', {}, titleOf(scope)), toolSearchText(scope), mixTable(scope)));
+  });
   const pl = D.payload;
   if (pl && pl.builtin && pl.exa) {
     sec.append(el('p', { class: 'note payload' },
@@ -431,7 +517,7 @@ function renderFull() {
   sec.hidden = false;
   const box = document.getElementById('fullbody');
   box.append(el('p', { class: 'lead' }, 'The first call is not the whole session. These sessions were left to finish, and every call was counted.'),
-    el('p', { class: 'note' }, N('full.runsValid', f.runsValid), ' sessions.', f.model ? [' Model ', el('code', {}, N('full.model', f.model)), '.'] : null));
+    el('p', { class: 'note' }, N('full.runsValid', f.runsValid), ' ', plural(f.runsValid, 'session', 'sessions'), f.title ? [', all in the arm ', N('full.title', f.title)] : null, '.', f.model ? [' Model ', el('code', {}, N('full.model', f.model)), '.'] : null));
   const byc = f.byCondition || [];
   if (byc.length) {
     const list = el('div', { class: 'crows', id: 'fullrows' });
@@ -453,19 +539,30 @@ function renderFull() {
         b,
         el('div', { class: 'ct' },
           r.sessions > 0
-            ? el('span', { class: 'main' }, 'Used Exa at any point: ', el('b', { class: 'k' }, N(p + '.sessionsUsingExa', r.sessionsUsingExa)), ' of ', N(p + '.sessions', r.sessions), ' sessions.')
+            ? el('span', { class: 'main' }, 'Used Exa at any point: ', el('b', {}, N(p + '.sessionsUsingExa', r.sessionsUsingExa)), ' of ', N(p + '.sessions', r.sessions), ' ', plural(r.sessions, 'session', 'sessions'), '.')
             : el('span', { class: 'main' }, 'No whole sessions yet'),
           el('span', { class: 'sub' }, first, ' Searches: ', N(p + '.calls.exaSearch', ca.exaSearch), ' Exa, ', N(p + '.calls.builtinSearch', ca.builtinSearch), ' built in. Answer links returned only by Exa: ', N(p + '.answerSources.fromExa', as.fromExa), ', only by built in: ', N(p + '.answerSources.fromBuiltin', as.fromBuiltin), '.'))));
     });
     box.append(list);
   } else {
     const u = f.sidesUsed || {};
-    box.append(el('p', {}, 'The agent used Exa at any point in ', C('fullAnyExa', [], (u.both || 0) + (u.exaOnly || 0)), ' of ', N('full.runsValid', f.runsValid), ' sessions.'));
+    box.append(el('p', {}, 'The agent used Exa at any point in ', C('fullAnyExa', [], (u.both || 0) + (u.exaOnly || 0)), ' of ', N('full.runsValid', f.runsValid), ' ', plural(f.runsValid, 'session', 'sessions'), '.'));
+  }
+  // Wordings with no valid session: one muted line each, no bar, and the reasons once.
+  const dropped = f.dropped || [];
+  if (dropped.length) {
+    const dl = el('div', { class: 'droplist', id: 'dropped' });
+    dropped.forEach((d, i) => dl.append(el('p', { class: 'dropped' }, N('full.dropped.' + i + '.label', d.label), ': not measured.')));
+    const rs = f.invalidReasons || [];
+    if (rs.length) {
+      dl.append(el('p', { class: 'note' }, 'Sessions dropped: ', rs.map((x, i) => [i ? ', ' : '', N('full.invalidReasons.' + i + '.runs', x.runs), ' because ', N('full.invalidReasons.' + i + '.reason', x.reason)]), '.'));
+    }
+    box.append(dl);
   }
   const u = f.sidesUsed || {};
   const a = f.answerSources || {};
   const calls = f.calls || {};
-  const totals = el('details', { class: 'fold' }, el('summary', {}, 'All whole sessions together: ', N('full.runsValid', f.runsValid), ' sessions'));
+  const totals = el('details', { class: 'fold' }, el('summary', {}, 'All whole sessions together: ', N('full.runsValid', f.runsValid), ' ', plural(f.runsValid, 'session', 'sessions')));
   totals.append(
     el('h3', {}, 'What the agent used'),
     table(['In one session', 'Sessions'], [
@@ -507,7 +604,7 @@ function renderFull() {
           el('span', { class: 'sr' }, seqText(s.sequence))));
       });
     }
-    box.append(el('details', { class: 'fold' }, el('summary', {}, 'Call order in each session: ', C('seqCount', [], f.sequences.length), ' sessions'),
+    box.append(el('details', { class: 'fold' }, el('summary', {}, 'Call order in each session: ', C('seqCount', [], f.sequences.length), ' ', plural(f.sequences.length, 'session', 'sessions')),
       el('ul', { class: 'legend' },
         el('li', {}, el('span', { class: 'tile exa', 'aria-hidden': 'true' }), 'Exa search'),
         el('li', {}, el('span', { class: 'tile exa read', 'aria-hidden': 'true' }), 'Exa page read'),
@@ -536,14 +633,36 @@ function renderOtherArms() {
   if (D.replication) scopes.push('replication');
   if (!scopes.length) { host.closest('section').hidden = true; return; }
   for (const scope of scopes) {
-    const a = part(scope);
-    const diff = scope === 'replication' ? 'Same test on a second Claude model.'
-      : a.toolset === 'default' ? 'Same test, but the agent has Claude Code\'s full default tool set instead of the web tools alone.'
-        : 'Same test and tools, with a different set of questions.';
     host.append(el('details', { class: 'fold arm' },
       el('summary', {}, el('span', { class: 'sk' }, titleOf(scope))),
-      el('p', {}, diff), armFacts(scope), toolSearchText(scope), countRows(scope, { compact: true })));
+      armDiff(scope, hs), armFacts(scope), toolSearchText(scope), mixTable(scope)));
   }
+}
+
+/** The tool set, question set and model of an arm, with the data path of each. */
+function armInfo(scope) {
+  if (scope === 'replication') return { toolset: 'web', model: D.replication.model, modelPath: 'replication.model', qkey: questionKey(''), file: null };
+  if (scope === '') return { toolset: 'web', model: D.meta.model, modelPath: 'meta.model', qkey: questionKey(''), file: null };
+  const a = part(scope);
+  return { toolset: a.toolset, model: a.model, modelPath: scope + '.model', qkey: questionKey(scope), file: a.questionsFile, filePath: scope + '.questionsFile' };
+}
+
+const TOOLSET_TEXT = { web: 'only the four web tools in view', default: 'Claude Code\'s default tool set, where tools sit behind a tool search step' };
+
+/** What differs between an arm and the arm the page leads with, built from their tool sets, questions and models. */
+function armDiff(scope, hs) {
+  const a = armInfo(scope);
+  const h = armInfo(hs);
+  const parts = [];
+  if (a.toolset !== h.toolset) parts.push(['Tool set: ', TOOLSET_TEXT[a.toolset] || a.toolset, ', not ', TOOLSET_TEXT[h.toolset] || h.toolset, '.']);
+  if (a.qkey !== h.qkey) {
+    parts.push(a.file && h.file
+      ? ['Questions: ', el('code', {}, N(a.filePath, a.file)), ', not ', el('code', {}, N(h.filePath, h.file)), '.']
+      : ['Questions: a different question set.']);
+  }
+  if (a.model !== h.model) parts.push(['Model: ', el('code', {}, N(a.modelPath, a.model)), ', not ', el('code', {}, N(h.modelPath, h.model)), '.']);
+  if (!parts.length) parts.push(['Same tool set, questions and model; only the wordings differ.']);
+  return el('p', { class: 'diff' }, 'What differs from the arm the page leads with (', titleOf(hs), '). ', parts.flatMap((x, i) => [i ? ' ' : '', x]));
 }
 
 function renderTested() {
@@ -560,7 +679,7 @@ function renderTested() {
     el('p', {}, el('span', { class: 'k' }, 'Exa side: '), el('code', {}, N('meta.exaMcpServer', m.exaMcpServer)), ' installed from its package, tools ', joinCodes(m.exaTools, 'meta.exaTools'), '.',
       seen.length ? [' The hosted wordings use Exa\'s hosted connector, ', plural(seen.length, 'version ', 'versions '), vers, '.'] : null),
     el('p', {}, el('span', { class: 'k' }, 'Size: '), m.totalRuns != null ? [N('meta.totalRuns', m.totalRuns), ' valid runs in all arms. '] : null,
-      'Main arm, ', N('title', D.title), ': ', N('meta.questionCount', m.questionCount), ' questions, ', C('conditionCount', [''], D.conditions.length), ' wordings, ', N('meta.repeats', m.repeats), ' ', plural(m.repeats, 'repeat', 'repeats'), ', ',
+      N('title', D.title), ': ', N('meta.questionCount', m.questionCount), ' questions, ', C('conditionCount', [''], D.conditions.length), ' wordings, ', N('meta.repeats', m.repeats), ' ', plural(m.repeats, 'repeat', 'repeats'), ', ',
       N('meta.runsValid', m.runsValid), ' valid runs of ', N('meta.runsPlanned', m.runsPlanned), ' planned, ', N('meta.runsInvalid', m.runsInvalid), ' invalid.'),
   );
   (D.arms || []).forEach((a, i) => box.append(el('p', {}, el('span', { class: 'k' }, N('arms.' + i + '.title', a.title), ': '), [...armFacts('arms.' + i).childNodes])));

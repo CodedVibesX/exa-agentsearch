@@ -95,7 +95,8 @@ const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
   .col { display: flex; flex-direction: column; gap: 3px; flex: 1 1 0; min-width: 0; }
   .t { display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: 2px; box-sizing: border-box; }
   .t.exa { background: #1f40ed; }
-  .t.both { background: linear-gradient(135deg, #1f40ed 0 50%, #888888 50% 100%); }
+  /* Both at once: the same diagonal stripes as on the page (tiles, bars, legends). */
+  .t.both { background: repeating-linear-gradient(135deg, #1f40ed 0 3px, #888888 3px 6px); }
   .t.builtin { background: #888888; }
   .t.none { border: 2px solid #767676; }
   .t.missing { border: 1px solid #cfcfcf; }

@@ -9,9 +9,9 @@
 ## What it found
 
 <!-- results:start -->
-**Runs in which the agent called Exa in its first search turn. Exa's hosted connector, untouched: 2 of 66. Hosted connector plus the skills of Exa's official plugin: 5 of 67. Project file: use Exa first when: 49 of 72.**
+**Runs in which the agent called Exa in its first search turn. Exa's hosted connector, untouched: 2 of 66. Hosted connector plus the skills of Exa's official plugin: 5 of 67. Hosted connector plus the project line: 50 of 72.**
 
-![First question set, Claude Code's default tool set. Exa's hosted connector, untouched: 2 of 66. Hosted connector plus the skills of Exa's official plugin: 5 of 67. Project file: use Exa first when: 49 of 72.](docs/card.png)
+![First question set, Claude Code's default tool set. Exa's hosted connector, untouched: 2 of 66. Hosted connector plus the skills of Exa's official plugin: 5 of 67. Hosted connector plus the project line: 50 of 72.](docs/card.png)
 
 A cell reads: runs in which Exa was called in the first search turn, of the runs that made a search call. "Alone" means the built in search was not called in that turn. Otherwise both were called at once.
 
@@ -21,11 +21,11 @@ A cell reads: runs in which Exa was called in the first search turn, of the runs
 | Exa's hosted connector, untouched | 2 of 66, 0 alone | 31 of 68, 0 alone |
 | Hosted connector plus the skills of Exa's official plugin | 5 of 67, 0 alone | 22 of 68, 7 alone |
 | Project file: use Exa first when | 49 of 72, 49 alone | 48 of 70, 48 alone |
-| Hosted connector plus the project line | 49 of 72, 49 alone | 51 of 71, 51 alone |
+| Hosted connector plus the project line | 50 of 72, 50 alone | 51 of 71, 51 alone |
 | Project file with an unrelated line | 1 of 68, 0 alone | 2 of 67, 0 alone |
 
-95% intervals for the rows in bold (First question set, Claude Code's default tool set), counting each question once: 2 of 66 is 0 to 20%, 5 of 67 is 2 to 25%, 49 of 72 is 48 to 83%.
-4,168 runs on 2026-12-10 with Claude Code 2.1.311, model `claude-sonnet-5-5`, and `claude-opus-5-5` as a second model.
+95% intervals for the rows in bold (First question set, Claude Code's default tool set), counting each question once: 2 of 66 is 0 to 20%, 5 of 67 is 2 to 25%, 50 of 72 is 49 to 84%.
+4,296 runs on 2026-12-10 with Claude Code 2.1.311, model `claude-sonnet-5-5`, and `claude-opus-5-5` as a second model.
 <!-- results:end -->
 
 ## The one line
@@ -44,7 +44,7 @@ It is the team's own instruction to its own agent. On the two kinds of question 
 2. **With the tools in view, the hosted connector is called next to the built in search, not instead of it.** With all four web tools loaded, the hosted connector was called in about half of the runs, and on the main model never alone: a built in search left in the same turn every time. The hosted connector is a newer version than the installable package, sends standing instructions of its own and describes its page reader differently. This test cannot say which of those differences does it.
 3. **A line in the team's own project file is followed.** The sentence "use the Exa tools first" for two kinds of question, placed in the project's `CLAUDE.md`, was followed on every run of those two kinds, in every arm.
 4. **The same sentence from the connector's side moves the agent less.** Put word for word into the standing instructions of the installable package, it was followed on nearly every such run with the tools in view, and on most of them, not all, in the default tool set. It was not tested on top of the hosted connector's own instructions.
-5. **Where a text sits also changes how far it reaches.** "Prefer Exa when" names the same two kinds of question. From the connector's instructions it left quick facts alone. From the project file it pulled most of them to Exa with the tools in view, and about a third in the default tool set. "Use Exa first when" kept nearly all quick facts with the built in search on the first question set, from either place. On the second set, whose quick facts carry a date or a precision, the project file pulled more than half of them to Exa. The blunt text, "for any web search", pulled in everything from the project file and most of it from the connector's instructions.
+5. **Where a text sits also changes how far it reaches.** "Prefer Exa when" names the same two kinds of question. From the connector's instructions it left quick facts alone. From the project file it pulled most of them to Exa with the tools in view, and fewer than half in the default tool set. "Use Exa first when" kept nearly all quick facts with the built in search on the first question set, from either place. On the second set, whose quick facts carry a date or a precision, the project file pulled more than half of them to Exa. The blunt text, "for any web search", pulled in everything from the project file and most of it from the connector's instructions.
 6. **A project file by itself does nothing.** An unrelated line in the same `CLAUDE.md` left the count where the bare package had it.
 
 ## Who may say it
@@ -69,39 +69,27 @@ The same three texts in two places, word for word:
 
 | Text | In the connector's standing instructions, default tool set | In the connector's standing instructions, tools in view | In the project's CLAUDE.md, default tool set | In the project's CLAUDE.md, tools in view |
 |---|---:|---:|---:|---:|
-| Prefer Exa when | 27 of 67, 18 alone | 41 of 68, 1 alone | 57 of 72, 57 alone | 66 of 69, 56 alone |
-| Use Exa first when | 33 of 66, 29 alone | 48 of 69, 38 alone | 49 of 72, 49 alone | 48 of 70, 48 alone |
-| Use Exa first, always | 53 of 67, 47 alone | 69 of 69, 69 alone | 72 of 72, 72 alone | 70 of 70, 70 alone |
+| Prefer Exa when | 27 of 67, 18 alone | 41 of 68, 1 alone | 58 of 72, 58 alone | 66 of 69, 56 alone |
+| Use Exa first when | 33 of 66, 30 alone | 48 of 69, 38 alone | 49 of 72, 49 alone | 48 of 70, 48 alone |
+| Use Exa first, always | 50 of 66, 47 alone | 69 of 69, 69 alone | 72 of 72, 72 alone | 70 of 70, 70 alone |
 
 Quick facts alone, in the same order of columns:
 
 | Text | In the connector's standing instructions, default tool set | In the connector's standing instructions, tools in view | In the project's CLAUDE.md, default tool set | In the project's CLAUDE.md, tools in view |
 |---|---:|---:|---:|---:|
-| Prefer Exa when | 0 of 22 | 0 of 21 | 9 of 24 | 18 of 21 |
+| Prefer Exa when | 0 of 22 | 0 of 21 | 10 of 24 | 18 of 21 |
 | Use Exa first when | 0 of 21 | 0 of 21 | 1 of 24 | 0 of 22 |
-| Use Exa first, always | 14 of 22 | 21 of 21 | 24 of 24 | 22 of 22 |
+| Use Exa first, always | 11 of 21 | 21 of 21 | 24 of 24 | 22 of 22 |
 
-- Second question set, rewritten by an outside reviewer, default tool set. Exa's hosted connector, untouched: 8 of 68, 0 alone. Hosted connector plus the skills of Exa's official plugin: 9 of 69, 3 alone. Project file: use Exa first when: 60 of 67, 60 alone. Hosted connector plus the project line: 59 of 68, 59 alone.
+- Second question set, rewritten by an outside reviewer, default tool set. Exa's hosted connector, untouched: 8 of 68, 0 alone. Hosted connector plus the skills of Exa's official plugin: 9 of 69, 3 alone. Project file: use Exa first when: 60 of 67, 60 alone. Hosted connector plus the project line: 60 of 68, 60 alone.
 - Second question set, four web tools in view. Exa's hosted connector, untouched: 34 of 55, 0 alone. Hosted connector plus the skills of Exa's official plugin: 23 of 60, 5 alone. Project file: use Exa first when: 55 of 64, 55 alone. Hosted connector plus the project line: 59 of 63, 59 alone.
 - Second model `claude-opus-5-5`, four web tools in view. Exa's hosted connector, untouched: 26 of 46, 2 alone. Project file: use Exa first when: 32 of 46, 32 alone. Hosted connector plus the project line: 32 of 46, 30 alone.
 - Whole sessions, left to finish, four web tools in view: sessions that used Exa at any point. Exa's installable package, as shipped: 2 of 24. Exa's hosted connector, untouched: 10 of 24. Hosted connector plus the skills of Exa's official plugin: 8 of 24. Project file: use Exa first when: 17 of 24. Hosted connector plus the project line: 19 of 24.
 - Project file: use Exa first when, by kind of question (named kinds are questions with conditions and requests for a list). First question set, four web tools in view: named kinds 48 of 48, quick facts 0 of 22. Second question set, four web tools in view: named kinds 45 of 45, quick facts 10 of 19. First question set, Claude Code's default tool set: named kinds 48 of 48, quick facts 1 of 24. Second question set, Claude Code's default tool set: named kinds 45 of 45, quick facts 15 of 22. Second model, first question set, four web tools in view: named kinds 32 of 32, quick facts 0 of 14.
-- Hosted connector plus the project line, by kind of question (named kinds are questions with conditions and requests for a list). First question set, four web tools in view: named kinds 48 of 48, quick facts 3 of 23. Second question set, four web tools in view: named kinds 45 of 45, quick facts 14 of 18. First question set, Claude Code's default tool set: named kinds 48 of 48, quick facts 1 of 24. Second question set, Claude Code's default tool set: named kinds 45 of 45, quick facts 14 of 23. Second model, first question set, four web tools in view: named kinds 32 of 32, quick facts 0 of 14.
+- Hosted connector plus the project line, by kind of question (named kinds are questions with conditions and requests for a list). First question set, four web tools in view: named kinds 48 of 48, quick facts 3 of 23. Second question set, four web tools in view: named kinds 45 of 45, quick facts 14 of 18. First question set, Claude Code's default tool set: named kinds 48 of 48, quick facts 2 of 24. Second question set, Claude Code's default tool set: named kinds 45 of 45, quick facts 15 of 23. Second model, first question set, four web tools in view: named kinds 32 of 32, quick facts 0 of 14.
 - In the default tool set the agent sees tool names only until it loads a tool. With the connector as installed (package, hosted connector, plugin), its first request to the tool search step asked by name for a built in tool alone in 189 of the 200 runs that used that step, and for a connector tool, alone or together with a built in tool, in 11.
 - Text handed back by a first search call that returned before its run was stopped: a median of 3,482 characters from the built in search (500 calls) and 27,155 from Exa (463 calls).
-
-Runs dropped, and runs in which Exa refused a call for lack of credits after the pick was made (those keep their pick):
-
-| Arm | Valid runs | Dropped | Refused after the pick |
-|---|---:|---:|---:|
-| First question set, four web tools in view | 1,008 | 0 | 0 |
-| Second question set, four web tools in view | 935 | 1 | 16 |
-| First question set, Claude Code's default tool set | 936 | 0 | 172 |
-| Second question set, Claude Code's default tool set | 716 | 4 | 100 |
-| Second model, first question set, four web tools in view | 429 | 3 | 159 |
-| Whole sessions | 144 | 120 | 0 |
-
-`METHOD.md` gives the reason for every dropped run. Runs that made no search call are valid and are not in a cell: `RESULTS.md` has them, and every other count.
+- Runs that made no search call are not in a cell. `RESULTS.md` has them, and every other count.
 <!-- counts:end -->
 
 ## The texts

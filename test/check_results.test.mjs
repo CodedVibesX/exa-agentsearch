@@ -35,7 +35,7 @@ before(() => {
   fs.mkdirSync(runs, { recursive: true });
   fs.writeFileSync(path.join(runs, 'records.jsonl'), records().map((r) => JSON.stringify(r)).join('\n') + '\n');
   fs.writeFileSync(path.join(runs, 'meta.json'), JSON.stringify({ ...meta, label: 'synthetic' }, null, 2) + '\n');
-  fs.writeFileSync(path.join(dir, 'README.md'), '# made up\n\n<!-- results:start -->\n<!-- results:end -->\n\nText after the block.\n');
+  fs.writeFileSync(path.join(dir, 'README.md'), '# made up\n\n<!-- results:start -->\n<!-- results:end -->\n\nText between the blocks.\n\n<!-- counts:start -->\n<!-- counts:end -->\n\nText after the blocks.\n');
   const made = run('src/report.mjs', ['--first', 'synthetic']);
   assert.equal(made.code, 0, made.out);
 });
@@ -63,9 +63,10 @@ test('check-results fails when a published file was edited by hand', () => {
 
 test('check-results fails when a number in the README block was edited by hand, or the block is gone', () => {
   const readme = fs.readFileSync(path.join(dir, 'README.md'), 'utf8');
-  assert.match(readme, /<!-- results:start -->\n\*\*[^\n]*\*\*\n\n!\[[^\]]*\]\(docs\/card\.png\)\n\n\d+ runs on /);
-  // a table cell, the bold first line, and the count of runs
-  const edits = [/(\| )(\d+)( of \d+, \d+ alone \|)/, /(\*\*Runs in which[^*]*: )(\d+)( of \d+)/, /(<!-- results:start -->[\s\S]*?\n)(\d+)( runs on )/];
+  assert.match(readme, /<!-- results:start -->\n\*\*[^\n]*\*\*\n\n!\[[^\]]*\]\(docs\/card\.png\)\n\nA cell reads/);
+  assert.match(readme, /<!-- counts:start -->\n[^\n]+\n/);
+  // a table cell, the bold first line, the count of runs, and a cell of the second block
+  const edits = [/(\| )(\d+)( of \d+, \d+ alone \|)/, /(\*\*Runs in which[^*]*: )(\d+)( of \d+)/, /(\n)(\d+)( runs on )/, /(<!-- counts:start -->[\s\S]*?a median of )(\d+)( characters)/];
   for (const digit of edits) {
     assert.match(readme, digit);
     const restore = edit('README.md', (s) => s.replace(digit, (_m, a, k, c) => a + (Number(k) + 1) + c));
