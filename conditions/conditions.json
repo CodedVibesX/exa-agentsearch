@@ -1,0 +1,30 @@
+{
+  "note": "Every condition gives the agent Claude Code's built in WebSearch, unchanged, plus Exa's official MCP server (exa-mcp-server, pinned in package.json) limited to its two default tools. Only the name and description shown for the Exa tools change. Search behavior is identical in all conditions.",
+  "exaTools": ["web_search_exa", "web_fetch_exa"],
+  "conditions": [
+    {
+      "id": "shipped",
+      "label": "Exa's wording as shipped",
+      "server": "exa",
+      "wording": null
+    },
+    {
+      "id": "neutral",
+      "label": "Plain neutral wording",
+      "server": "b",
+      "wording": "conditions/wording_neutral.json"
+    },
+    {
+      "id": "when",
+      "label": "Wording that says when to use it",
+      "server": "exa",
+      "wording": "conditions/wording_when.json"
+    },
+    {
+      "id": "short",
+      "label": "One line with Exa's name",
+      "server": "exa",
+      "wording": "conditions/wording_short.json"
+    }
+  ]
+}

@@ -1,0 +1,356 @@
+// @ts-check
+// Runs the test: for every question, condition and repeat it starts one fresh headless Claude Code session
+// that has the built in web tools and the Exa connector side by side, and records which one the agent calls.
+//
+// Usage: node src/runner.mjs [--questions file] [--conditions a,b] [--repeats 3] [--model name]
+//                            [--mode first|full] [--parallel 4] [--label name] [--only q01,q09]
+//                            [--budget 0.75] [--timeout 240]
+//
+// --mode first (the default) stops a session as soon as its first search call has returned. The first pick
+//   is all this mode measures, and it keeps a run to a few cents.
+// --mode full lets every session finish, to see the whole sequence of calls and which side the answer cites.
+//
+// Public output:  runs/<label>/records.jsonl and runs/<label>/meta.json (tool names, the agent's own queries,
+//                 sizes, timing, cost; nothing a search tool returned).
+// Private output: runs_private/<label>/<run id>.jsonl, the raw event streams, kept out of git.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn, execFile } from 'node:child_process';
+import { ROOT, loadExaKey, officialServerVersion } from './env.mjs';
+import { parseRun, answerSources, classifyTool } from './parse.mjs';
+import { listTools } from './probe_tools.mjs';
+
+/** @param {string} name @param {string} fallback @returns {string} */
+function arg(name, fallback) {
+  const i = process.argv.indexOf('--' + name);
+  return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
+}
+
+const questionsFile = path.resolve(ROOT, arg('questions', 'questions/questions.json'));
+const conditionsFile = path.resolve(ROOT, 'conditions/conditions.json');
+const repeats = Number(arg('repeats', '3'));
+const model = arg('model', 'claude-sonnet-5-5');
+const mode = arg('mode', 'first') === 'full' ? 'full' : 'first';
+const parallel = Number(arg('parallel', '4'));
+const label = arg('label', 'main');
+const onlyIds = arg('only', '').split(',').filter(Boolean);
+const budget = arg('budget', '0.75');
+const timeoutMs = Number(arg('timeout', '240')) * 1000;
+const wantConditions = arg('conditions', '').split(',').filter(Boolean);
+const BUILT_IN = ['WebSearch', 'WebFetch'];
+const MAX_WEB_CALLS_WITHOUT_SEARCH = 6;
+
+/** @typedef {{ id: string, class: string, text: string }} Question */
+/** @typedef {{ id: string, label: string, server: string, wording: string | null }} Condition */
+
+/** @type {{ questions: Question[] }} */
+const qFile = JSON.parse(fs.readFileSync(questionsFile, 'utf8'));
+/** @type {{ exaTools: string[], conditions: Condition[] }} */
+const cFile = JSON.parse(fs.readFileSync(conditionsFile, 'utf8'));
+const questions = qFile.questions.filter((q) => onlyIds.length === 0 || onlyIds.includes(q.id));
+const conditions = cFile.conditions.filter((c) => wantConditions.length === 0 || wantConditions.includes(c.id));
+
+if (!loadExaKey()) {
+  console.error('No Exa key. Put it after EXA_API_KEY= in .env, then run: npm run check-key');
+  process.exit(2);
+}
+if (questions.length === 0 || conditions.length === 0) {
+  console.error('Nothing to run: check --only and --conditions.');
+  process.exit(2);
+}
+
+const publicDir = path.join(ROOT, 'runs', label);
+const privateDir = path.join(ROOT, 'runs_private', label);
+fs.mkdirSync(publicDir, { recursive: true });
+fs.mkdirSync(privateDir, { recursive: true });
+const recordsPath = path.join(publicDir, 'records.jsonl');
+
+/** @returns {NodeJS.ProcessEnv} the environment without any Claude or Anthropic session variables */
+function cleanEnv() {
+  /** @type {NodeJS.ProcessEnv} */
+  const env = {};
+  for (const [k, v] of Object.entries(process.env)) if (!/^(CLAUDE|ANTHROPIC)/i.test(k)) env[k] = v;
+  return env;
+}
+
+/**
+ * Finds the Claude Code program. On Windows the `claude` command is a small script around an exe;
+ * starting the exe directly avoids a shell and its quoting rules.
+ * @returns {string}
+ */
+function findClaude() {
+  if (process.env.AGENTPICK_CLAUDE) return process.env.AGENTPICK_CLAUDE;
+  if (process.platform !== 'win32') return 'claude';
+  for (const dir of (process.env.PATH || '').split(path.delimiter)) {
+    if (!dir || !fs.existsSync(path.join(dir, 'claude.cmd'))) continue;
+    const exe = path.join(dir, 'node_modules', '@anthropic-ai', 'claude-code', 'bin', 'claude.exe');
+    if (fs.existsSync(exe)) return exe;
+  }
+  for (const dir of (process.env.PATH || '').split(path.delimiter)) {
+    if (dir && fs.existsSync(path.join(dir, 'claude.exe'))) return path.join(dir, 'claude.exe');
+  }
+  throw new Error('Claude Code was not found. Install it, or set AGENTPICK_CLAUDE to the full path of the program.');
+}
+const CLAUDE = findClaude();
+
+/** @param {Condition} c @returns {string[]} arguments for the wording proxy */
+function proxyArgs(c) {
+  const args = ['--only', cFile.exaTools.join(',')];
+  if (c.wording) args.push('--wording', path.resolve(ROOT, c.wording));
+  return args;
+}
+
+/** @param {number} pid kills a process and its children */
+function killTree(pid) {
+  if (process.platform === 'win32') execFile('taskkill', ['/pid', String(pid), '/T', '/F'], () => {});
+  else {
+    try {
+      process.kill(pid, 'SIGKILL');
+    } catch {
+      // already gone
+    }
+  }
+}
+
+/**
+ * Runs one headless session and returns the raw event stream.
+ * @param {Question} q @param {Condition} c @param {string[]} shownTools the Exa tool names as shown in this condition
+ * @returns {Promise<{ stream: string, stderr: string, timedOut: boolean, stoppedEarly: boolean, wallMs: number }>}
+ */
+function runOnce(q, c, shownTools) {
+  return new Promise((resolve) => {
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'agentpick-'));
+    const mcpConfig = path.join(work, 'mcp.json');
+    fs.writeFileSync(
+      mcpConfig,
+      JSON.stringify({ mcpServers: { [c.server]: { command: process.execPath, args: [path.join(ROOT, 'src', 'proxy.mjs'), ...proxyArgs(c)] } } }),
+    );
+    const allowed = [...BUILT_IN, ...shownTools.map((t) => 'mcp__' + c.server + '__' + t)];
+    const args = [
+      '-p',
+      '--model', model,
+      '--setting-sources', 'local',
+      '--strict-mcp-config',
+      '--mcp-config', mcpConfig,
+      '--tools', BUILT_IN.join(','),
+      '--allowed-tools', ...allowed,
+      '--output-format', 'stream-json',
+      '--verbose',
+      '--no-session-persistence',
+      '--max-budget-usd', budget,
+    ];
+    const started = Date.now();
+    const child = spawn(CLAUDE, args, { cwd: work, env: cleanEnv(), stdio: ['pipe', 'pipe', 'pipe'] });
+    let stream = '';
+    let stderr = '';
+    let timedOut = false;
+    let stoppedEarly = false;
+    let pending = '';
+    /** @type {Set<string>} */
+    const searchCallIds = new Set();
+    let webResults = 0;
+    /** @type {Map<string, boolean>} */
+    const isWebCall = new Map();
+
+    const stop = () => {
+      if (stoppedEarly) return;
+      stoppedEarly = true;
+      if (child.pid) killTree(child.pid);
+    };
+    const timer = setTimeout(() => {
+      timedOut = true;
+      if (child.pid) killTree(child.pid);
+    }, timeoutMs);
+
+    /** @param {string} line watches the stream so a "first" mode run can end once its first search has returned */
+    const watch = (line) => {
+      if (mode !== 'first') return;
+      let e;
+      try {
+        e = JSON.parse(line);
+      } catch {
+        return;
+      }
+      const content = e && e.message && Array.isArray(e.message.content) ? e.message.content : [];
+      if (e.type === 'assistant') {
+        for (const part of content) {
+          if (part.type !== 'tool_use' || !part.id) continue;
+          const k = classifyTool(part.name);
+          if (k.side === 'other') continue;
+          isWebCall.set(part.id, true);
+          if (k.kind === 'search') searchCallIds.add(part.id);
+        }
+      }
+      if (e.type === 'user') {
+        for (const part of content) {
+          if (part.type !== 'tool_result') continue;
+          if (isWebCall.get(part.tool_use_id)) webResults++;
+          if (searchCallIds.has(part.tool_use_id)) stop();
+        }
+        if (webResults >= MAX_WEB_CALLS_WITHOUT_SEARCH) stop();
+      }
+    };
+
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', (d) => {
+      stream += d;
+      pending += d;
+      let nl;
+      while ((nl = pending.indexOf('\n')) >= 0) {
+        const line = pending.slice(0, nl);
+        pending = pending.slice(nl + 1);
+        if (line.trim()) watch(line);
+      }
+    });
+    child.stderr.on('data', (d) => (stderr += d));
+    child.on('close', () => {
+      clearTimeout(timer);
+      fs.rmSync(work, { recursive: true, force: true });
+      resolve({ stream, stderr, timedOut, stoppedEarly, wallMs: Date.now() - started });
+    });
+    child.on('error', (err) => {
+      stderr += String(err);
+    });
+    child.stdin.write(q.text);
+    child.stdin.end();
+  });
+}
+
+/** @param {string} stream @returns {number | null} share of the weekly usage window used, as the CLI reports it */
+function weeklyUse(stream) {
+  const m = stream.match(/"seven_day":\{"utilization":([0-9.]+)/);
+  return m ? Number(m[1]) : null;
+}
+
+/** @param {number} ms */
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const clock = () => new Date().toTimeString().slice(0, 8);
+
+async function main() {
+  const startedAt = new Date().toISOString();
+  const runDate = new Date().toLocaleDateString('en-CA');
+
+  /** @type {Record<string, { name: string, description: string }[]>} */
+  const shown = {};
+  for (const c of conditions) {
+    const tools = await listTools(proxyArgs(c));
+    shown[c.id] = tools.map((t) => ({ name: t.name, description: t.description }));
+  }
+
+  /** @type {{ q: Question, c: Condition, rep: number }[]} */
+  const jobs = [];
+  for (let rep = 1; rep <= repeats; rep++) {
+    questions.forEach((q, qi) => {
+      for (let k = 0; k < conditions.length; k++) jobs.push({ q, c: conditions[(k + qi + rep) % conditions.length], rep });
+    });
+  }
+
+  const done = new Set();
+  if (fs.existsSync(recordsPath)) {
+    for (const line of fs.readFileSync(recordsPath, 'utf8').split(/\r?\n/)) {
+      if (!line.trim()) continue;
+      try {
+        const r = JSON.parse(line);
+        if (r.valid) done.add(r.runId);
+      } catch {
+        // skip a broken line
+      }
+    }
+  }
+
+  let finished = 0;
+  let invalid = 0;
+  let firstUse = /** @type {number | null} */ (null);
+  let lastUse = /** @type {number | null} */ (null);
+  const total = jobs.length;
+  console.log(total + ' runs planned: ' + questions.length + ' questions, ' + conditions.length + ' conditions, ' + repeats + ' repeats, model ' + model + ', mode ' + mode + ', ' + parallel + ' at a time. Already done: ' + done.size);
+
+  /** @param {{ q: Question, c: Condition, rep: number }} job */
+  async function work(job) {
+    const runId = [model.replace(/[^a-z0-9]+/gi, ''), mode, job.c.id, job.q.id, 'r' + job.rep].join('_');
+    if (done.has(runId)) {
+      finished++;
+      return;
+    }
+    const shownNames = shown[job.c.id].map((t) => t.name);
+    let attempt = 0;
+    let record = null;
+    while (attempt < 3) {
+      attempt++;
+      const out = await runOnce(job.q, job.c, shownNames);
+      fs.writeFileSync(path.join(privateDir, runId + (attempt > 1 ? '_try' + attempt : '') + '.jsonl'), out.stream);
+      const parsed = parseRun(out.stream, { exaServer: job.c.server, stoppedEarly: out.stoppedEarly });
+      const sources = answerSources(out.stream);
+      const use = weeklyUse(out.stream);
+      if (use !== null) {
+        if (firstUse === null) firstUse = use;
+        lastUse = use;
+      }
+      const { answerUrls, ...publicPart } = parsed;
+      record = {
+        runId,
+        attempt,
+        at: new Date().toISOString(),
+        mode,
+        questionId: job.q.id,
+        questionClass: job.q.class,
+        condition: job.c.id,
+        repeat: job.rep,
+        timedOut: out.timedOut,
+        wallMs: out.wallMs,
+        ...publicPart,
+        answerUrlCount: answerUrls.length,
+        answerSources: sources,
+      };
+      if (parsed.valid) break;
+      if (/rate.?limit|overloaded|529|429/i.test(out.stream + out.stderr)) await sleep(60000);
+      else await sleep(3000);
+    }
+    if (record) {
+      fs.appendFileSync(recordsPath, JSON.stringify(record) + '\n');
+      if (!record.valid) invalid++;
+    }
+    finished++;
+    if (finished % 8 === 0 || finished === total) {
+      console.log(clock() + '  ' + finished + ' of ' + total + ' done, ' + invalid + ' invalid' + (lastUse !== null ? ', weekly usage window at ' + Math.round(lastUse * 100) + '%' : ''));
+    }
+  }
+
+  let next = 0;
+  async function lane() {
+    while (next < jobs.length) {
+      const job = jobs[next++];
+      await work(job);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.max(1, parallel) }, lane));
+
+  const meta = {
+    label,
+    mode,
+    runDate,
+    startedAt,
+    endedAt: new Date().toISOString(),
+    model,
+    repeats,
+    questionsFile: path.relative(ROOT, questionsFile).replace(/\\/g, '/'),
+    questionCount: questions.length,
+    conditions: conditions.map((c) => ({ ...c, toolsShown: shown[c.id] })),
+    builtInTools: BUILT_IN,
+    exaMcpServer: 'exa-mcp-server ' + officialServerVersion(),
+    login: 'Claude subscription login (claude.ai), not an API key',
+    node: process.version,
+    platform: process.platform,
+    weeklyUsageWindow: { atStart: firstUse, atEnd: lastUse },
+    invalidRuns: invalid,
+  };
+  fs.writeFileSync(path.join(publicDir, 'meta.json'), JSON.stringify(meta, null, 2) + '\n');
+  console.log('Finished. Records: ' + path.relative(ROOT, recordsPath) + '. Invalid runs: ' + invalid + '.');
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

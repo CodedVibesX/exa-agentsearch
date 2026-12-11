@@ -1,0 +1,13 @@
+{
+  "about": "Neutral baseline. No brand, no claims, no tips. Tests what the agent does when the second tool says nothing about itself.",
+  "tools": {
+    "web_search_exa": {
+      "name": "web_search_b",
+      "description": "Searches the web and returns text from the top results."
+    },
+    "web_fetch_exa": {
+      "name": "web_fetch_b",
+      "description": "Reads the text of a web page at a given URL."
+    }
+  }
+}

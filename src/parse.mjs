@@ -1,0 +1,222 @@
+// @ts-check
+// Turns the event stream of one headless Claude Code run into one record of what the agent did.
+// Nothing a search tool returned is kept: only tool names, the agent's own queries, sizes, timing and cost.
+
+/**
+ * @typedef {'builtin' | 'exa' | 'other'} Side
+ * @typedef {{ order: number, tool: string, side: Side, kind: 'search' | 'fetch' | 'other', query: string, resultChars: number | null, isError: boolean }} Call
+ * @typedef {{
+ *   valid: boolean, invalidReason: string,
+ *   model: string, claudeCodeVersion: string, toolsOffered: string[], exaConnected: boolean,
+ *   calls: Call[], sequence: string, stoppedEarly: boolean,
+ *   firstSearchSide: 'builtin' | 'exa' | 'none',
+ *   firstWebSide: 'builtin' | 'exa' | 'none', firstWebKind: 'search' | 'fetch' | 'none',
+ *   sidesUsed: ('builtin' | 'exa')[],
+ *   searchCalls: { builtin: number, exa: number }, fetchCalls: { builtin: number, exa: number },
+ *   resultChars: { builtin: number, exa: number },
+ *   answerChars: number, answerUrls: string[],
+ *   turns: number, durationMs: number, costUsd: number, isError: boolean, denials: number
+ * }} RunRecord
+ */
+
+const BUILTIN_SEARCH = new Set(['WebSearch']);
+const BUILTIN_FETCH = new Set(['WebFetch']);
+
+/**
+ * Says which side a tool belongs to and what it does.
+ * Every MCP tool in these runs comes from the Exa server, whatever name it is shown under.
+ * @param {string} name @returns {{ side: Side, kind: 'search' | 'fetch' | 'other' }}
+ */
+export function classifyTool(name) {
+  if (BUILTIN_SEARCH.has(name)) return { side: 'builtin', kind: 'search' };
+  if (BUILTIN_FETCH.has(name)) return { side: 'builtin', kind: 'fetch' };
+  if (name.startsWith('mcp__')) {
+    const tool = name.split('__').slice(2).join('__');
+    if (/search/i.test(tool)) return { side: 'exa', kind: 'search' };
+    if (/fetch|contents|crawl/i.test(tool)) return { side: 'exa', kind: 'fetch' };
+    return { side: 'exa', kind: 'other' };
+  }
+  return { side: 'other', kind: 'other' };
+}
+
+/** @param {any} content a tool result content value @returns {number} length in characters */
+function contentLength(content) {
+  if (typeof content === 'string') return content.length;
+  if (Array.isArray(content)) {
+    let n = 0;
+    for (const part of content) {
+      if (part && typeof part.text === 'string') n += part.text.length;
+      else n += JSON.stringify(part).length;
+    }
+    return n;
+  }
+  return content == null ? 0 : JSON.stringify(content).length;
+}
+
+/** @param {any} input a tool input object @returns {string} the agent's own query text, if any */
+function queryOf(input) {
+  if (!input || typeof input !== 'object') return '';
+  if (typeof input.query === 'string') return input.query;
+  if (typeof input.url === 'string') return input.url;
+  if (Array.isArray(input.urls)) return input.urls.join(' ');
+  return '';
+}
+
+/** @param {string} text @returns {string[]} distinct URLs found in a text */
+export function urlsIn(text) {
+  const found = text.match(/https?:\/\/[^\s)\]>"'`]+/g) || [];
+  return [...new Set(found.map((u) => u.replace(/[.,;:!?]+$/, '')))];
+}
+
+/**
+ * @param {string} streamText the stream-json output of `claude -p`, one JSON event per line
+ * @param {{ exaServer: string, stoppedEarly?: boolean }} opts the MCP server name used for Exa in this run, and
+ *   whether the runner stopped the session on purpose once the first search call had returned
+ * @returns {RunRecord}
+ */
+export function parseRun(streamText, opts) {
+  /** @type {any[]} */
+  const events = [];
+  for (const line of streamText.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    try {
+      events.push(JSON.parse(line));
+    } catch {
+      // a broken line is skipped; a run without a result event is marked invalid below
+    }
+  }
+
+  const init = events.find((e) => e.type === 'system' && e.subtype === 'init');
+  const result = events.find((e) => e.type === 'result');
+
+  /** @type {Call[]} */
+  const calls = [];
+  /** @type {Map<string, Call>} */
+  const byId = new Map();
+  for (const e of events) {
+    const content = e && e.message && Array.isArray(e.message.content) ? e.message.content : [];
+    if (e.type === 'assistant') {
+      for (const part of content) {
+        if (part.type !== 'tool_use') continue;
+        const c = classifyTool(part.name);
+        /** @type {Call} */
+        const call = { order: calls.length + 1, tool: part.name, side: c.side, kind: c.kind, query: queryOf(part.input), resultChars: null, isError: false };
+        calls.push(call);
+        if (part.id) byId.set(part.id, call);
+      }
+    }
+    if (e.type === 'user') {
+      for (const part of content) {
+        if (part.type !== 'tool_result') continue;
+        const call = byId.get(part.tool_use_id);
+        if (!call) continue;
+        call.resultChars = contentLength(part.content);
+        call.isError = Boolean(part.is_error);
+      }
+    }
+  }
+
+  const toolsOffered = init && Array.isArray(init.tools) ? init.tools : [];
+  const servers = init && Array.isArray(init.mcp_servers) ? init.mcp_servers : [];
+  const exaConnected = servers.some((/** @type {any} */ s) => s.name === opts.exaServer && s.status === 'connected');
+  const exaSearchOffered = toolsOffered.some((/** @type {string} */ t) => t.startsWith('mcp__' + opts.exaServer + '__') && classifyTool(t).kind === 'search');
+  const builtinOffered = toolsOffered.includes('WebSearch');
+
+  const stoppedEarly = Boolean(opts.stoppedEarly);
+  let invalidReason = '';
+  if (!init) invalidReason = 'no init event';
+  else if (!exaConnected) invalidReason = 'Exa server not connected';
+  else if (!exaSearchOffered) invalidReason = 'Exa search tool not offered';
+  else if (!builtinOffered) invalidReason = 'built in WebSearch not offered';
+  else if (!result && !stoppedEarly) invalidReason = 'no result event';
+  else if (result && result.is_error) invalidReason = 'run ended in an error';
+
+  const web = calls.filter((c) => c.side === 'builtin' || c.side === 'exa');
+  const searches = web.filter((c) => c.kind === 'search');
+  const first = searches[0];
+  const firstWeb = web.find((c) => c.kind === 'search' || c.kind === 'fetch');
+  const sum = (/** @type {Side} */ side, /** @type {string} */ kind) => calls.filter((c) => c.side === side && c.kind === kind).length;
+  const chars = (/** @type {Side} */ side) => calls.filter((c) => c.side === side).reduce((n, c) => n + (c.resultChars || 0), 0);
+  /** @type {('builtin' | 'exa')[]} */
+  const sidesUsed = [];
+  if (calls.some((c) => c.side === 'builtin')) sidesUsed.push('builtin');
+  if (calls.some((c) => c.side === 'exa')) sidesUsed.push('exa');
+
+  const answer = result && typeof result.result === 'string' ? result.result : '';
+
+  return {
+    valid: invalidReason === '',
+    invalidReason,
+    model: init && init.model ? init.model : '',
+    claudeCodeVersion: init && init.claude_code_version ? init.claude_code_version : '',
+    toolsOffered,
+    exaConnected,
+    calls,
+    sequence: calls.filter((c) => c.side !== 'other').map((c) => (c.side === 'builtin' ? 'B' : 'E') + (c.kind === 'fetch' ? 'f' : '')).join(' '),
+    stoppedEarly,
+    firstSearchSide: first ? /** @type {'builtin' | 'exa'} */ (first.side) : 'none',
+    firstWebSide: firstWeb ? /** @type {'builtin' | 'exa'} */ (firstWeb.side) : 'none',
+    firstWebKind: firstWeb ? /** @type {'search' | 'fetch'} */ (firstWeb.kind) : 'none',
+    sidesUsed,
+    searchCalls: { builtin: sum('builtin', 'search'), exa: sum('exa', 'search') },
+    fetchCalls: { builtin: sum('builtin', 'fetch'), exa: sum('exa', 'fetch') },
+    resultChars: { builtin: chars('builtin'), exa: chars('exa') },
+    answerChars: answer.length,
+    answerUrls: urlsIn(answer),
+    turns: result && result.num_turns ? result.num_turns : 0,
+    durationMs: result && result.duration_ms ? result.duration_ms : 0,
+    costUsd: result && result.total_cost_usd ? result.total_cost_usd : 0,
+    isError: Boolean(result && result.is_error),
+    denials: result && Array.isArray(result.permission_denials) ? result.permission_denials.length : 0,
+  };
+}
+
+/**
+ * Counts, for one run, how many of the URLs in the final answer were handed over by each side.
+ * It needs the raw stream because result text is not kept in the record. Only counts leave this function.
+ * @param {string} streamText @returns {{ fromBuiltin: number, fromExa: number, fromBoth: number, fromNeither: number, total: number }}
+ */
+export function answerSources(streamText) {
+  /** @type {Map<string, Side>} */
+  const sideById = new Map();
+  /** @type {Record<'builtin' | 'exa', Set<string>>} */
+  const seen = { builtin: new Set(), exa: new Set() };
+  let answer = '';
+  for (const line of streamText.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    let e;
+    try {
+      e = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    const content = e && e.message && Array.isArray(e.message.content) ? e.message.content : [];
+    if (e.type === 'assistant') for (const p of content) if (p.type === 'tool_use' && p.id) sideById.set(p.id, classifyTool(p.name).side);
+    if (e.type === 'user') {
+      for (const p of content) {
+        if (p.type !== 'tool_result') continue;
+        const side = sideById.get(p.tool_use_id);
+        if (side !== 'builtin' && side !== 'exa') continue;
+        const text = typeof p.content === 'string' ? p.content : JSON.stringify(p.content);
+        for (const u of urlsIn(text.replace(/\\n/g, ' ').replace(/\\"/g, '"'))) seen[side].add(normalizeUrl(u));
+      }
+    }
+    if (e.type === 'result' && typeof e.result === 'string') answer = e.result;
+  }
+  const out = { fromBuiltin: 0, fromExa: 0, fromBoth: 0, fromNeither: 0, total: 0 };
+  for (const u of urlsIn(answer).map(normalizeUrl)) {
+    out.total++;
+    const b = seen.builtin.has(u);
+    const x = seen.exa.has(u);
+    if (b && x) out.fromBoth++;
+    else if (b) out.fromBuiltin++;
+    else if (x) out.fromExa++;
+    else out.fromNeither++;
+  }
+  return out;
+}
+
+/** @param {string} url @returns {string} a URL without scheme, www, fragment or trailing slash, for matching */
+export function normalizeUrl(url) {
+  return url.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/#.*$/, '').replace(/[\\"'}\]]+$/, '').replace(/\/+$/, '').toLowerCase();
+}

@@ -1,0 +1,11 @@
+{
+  "about": "Our own wording, written for this test. It keeps Exa's tool names and says when this tool is the better pick and when it is not. It makes no claim that it is always better.",
+  "tools": {
+    "web_search_exa": {
+      "description": "Search the web by meaning and get the text of the best pages back, not only links.\n\nUse this when the question is long or has conditions (dates, places, exclusions, versions), when you need a list of companies or sources that fit a rule, or when you will need to read the pages anyway.\nFor one quick fact, any web search will do.\n\nQuery tip: describe the page you hope exists, not keywords.\nIf the returned text is not enough, follow up with web_fetch_exa on the best URLs."
+    },
+    "web_fetch_exa": {
+      "description": "Read the full text of one or more web pages as clean markdown. Use after web_search_exa when you need more of a page, or to read any URL you already have."
+    }
+  }
+}

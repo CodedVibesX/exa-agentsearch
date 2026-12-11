@@ -1,0 +1,142 @@
+// @ts-check
+// Wording proxy for the official Exa MCP server.
+//
+// It starts the official server as a child process and passes every message through untouched, with one
+// exception: the names and descriptions in the tool list can be replaced, and calls to a replaced name are
+// mapped back to the real name. Search behavior, parameters and results stay exactly as the official server
+// gives them. With no wording file it is a plain pass through that only supplies the API key.
+//
+// Usage: node src/proxy.mjs [--wording <file.json>]
+// Wording file: { "tools": { "<real tool name>": { "name": "<shown name>", "description": "<shown text>" } } }
+import fs from 'node:fs';
+import { spawn } from 'node:child_process';
+import { loadExaKey, officialServerPath } from './env.mjs';
+
+/**
+ * @typedef {{ name?: string, description?: string }} Wording
+ * @typedef {{ tools: Record<string, Wording> }} WordingFile
+ */
+
+/** @param {string[]} argv @returns {WordingFile} */
+export function readWording(argv) {
+  const i = argv.indexOf('--wording');
+  if (i < 0 || !argv[i + 1]) return { tools: {} };
+  const parsed = JSON.parse(fs.readFileSync(argv[i + 1], 'utf8'));
+  return { tools: parsed.tools || {} };
+}
+
+/**
+ * Reads the list of real tool names to keep. Tools not on the list are left out of the tool list.
+ * @param {string[]} argv @returns {string[] | null} null means keep every tool
+ */
+export function readOnly(argv) {
+  const i = argv.indexOf('--only');
+  if (i < 0 || !argv[i + 1]) return null;
+  return argv[i + 1].split(',').map((s) => s.trim()).filter(Boolean);
+}
+
+/**
+ * Rewrites one message from the server on its way to the client.
+ * @param {any} msg a parsed JSON-RPC message from the server
+ * @param {Set<string|number>} listRequestIds ids of tools/list requests that are waiting for an answer
+ * @param {WordingFile} wording
+ * @param {string[] | null} [only] real tool names to keep, or null for all
+ */
+export function rewriteFromServer(msg, listRequestIds, wording, only = null) {
+  if (!msg || msg.id === undefined || !listRequestIds.has(msg.id)) return msg;
+  listRequestIds.delete(msg.id);
+  if (!msg.result || !Array.isArray(msg.result.tools)) return msg;
+  const kept = only ? msg.result.tools.filter((/** @type {any} */ tool) => only.includes(tool.name)) : msg.result.tools;
+  msg.result.tools = kept.map((/** @type {any} */ tool) => {
+    const w = wording.tools[tool.name];
+    if (!w) return tool;
+    const out = { ...tool };
+    if (w.name) out.name = w.name;
+    if (w.description !== undefined) out.description = w.description;
+    return out;
+  });
+  return msg;
+}
+
+/**
+ * Rewrites one message from the client on its way to the server.
+ * @param {any} msg a parsed JSON-RPC message from the client
+ * @param {Set<string|number>} listRequestIds
+ * @param {Record<string, string>} shownToReal map from a shown tool name back to the real one
+ */
+export function rewriteFromClient(msg, listRequestIds, shownToReal) {
+  if (!msg) return msg;
+  if (msg.method === 'tools/list' && msg.id !== undefined) listRequestIds.add(msg.id);
+  if (msg.method === 'tools/call' && msg.params && typeof msg.params.name === 'string') {
+    const real = shownToReal[msg.params.name];
+    if (real) msg.params = { ...msg.params, name: real };
+  }
+  return msg;
+}
+
+/** @param {WordingFile} wording @returns {Record<string, string>} */
+export function shownToRealMap(wording) {
+  /** @type {Record<string, string>} */
+  const map = {};
+  for (const [real, w] of Object.entries(wording.tools)) if (w.name && w.name !== real) map[w.name] = real;
+  return map;
+}
+
+/**
+ * Splits a stream into lines and hands each complete line to a callback.
+ * @param {NodeJS.ReadableStream} stream @param {(line: string) => void} onLine
+ */
+function onLines(stream, onLine) {
+  let buffer = '';
+  stream.setEncoding('utf8');
+  stream.on('data', (chunk) => {
+    buffer += chunk;
+    let nl;
+    while ((nl = buffer.indexOf('\n')) >= 0) {
+      const line = buffer.slice(0, nl).replace(/\r$/, '');
+      buffer = buffer.slice(nl + 1);
+      if (line.trim()) onLine(line);
+    }
+  });
+}
+
+function main() {
+  const wording = readWording(process.argv.slice(2));
+  const only = readOnly(process.argv.slice(2));
+  const shownToReal = shownToRealMap(wording);
+  /** @type {Set<string|number>} */
+  const listRequestIds = new Set();
+
+  const key = loadExaKey();
+  const child = spawn(process.execPath, [officialServerPath()], {
+    env: { ...process.env, ...(key ? { EXA_API_KEY: key } : {}) },
+    stdio: ['pipe', 'pipe', 'inherit'],
+  });
+
+  onLines(process.stdin, (line) => {
+    let out = line;
+    try {
+      out = JSON.stringify(rewriteFromClient(JSON.parse(line), listRequestIds, shownToReal));
+    } catch {
+      // not JSON: pass it through as it came
+    }
+    child.stdin.write(out + '\n');
+  });
+  onLines(child.stdout, (line) => {
+    let out = line;
+    try {
+      out = JSON.stringify(rewriteFromServer(JSON.parse(line), listRequestIds, wording, only));
+    } catch {
+      // not JSON: pass it through as it came
+    }
+    process.stdout.write(out + '\n');
+  });
+
+  process.stdin.on('end', () => child.stdin.end());
+  child.on('exit', (code) => process.exit(code === null ? 1 : code));
+  process.on('SIGTERM', () => child.kill());
+  process.on('SIGINT', () => child.kill());
+}
+
+const isMain = process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('src/proxy.mjs');
+if (isMain) main();

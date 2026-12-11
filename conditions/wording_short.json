@@ -1,0 +1,11 @@
+{
+  "about": "Exa's tool names with a one line description. Tests whether the length and the tips in the shipped wording matter.",
+  "tools": {
+    "web_search_exa": {
+      "description": "Search the web with Exa and get clean text from the top results."
+    },
+    "web_fetch_exa": {
+      "description": "Read a web page's full content as clean markdown."
+    }
+  }
+}

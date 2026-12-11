@@ -1,0 +1,36 @@
+{
+  "note": "Fixed before any run. No answer keys: this test counts which search tool the agent calls, not whether the answer is right. No question names a tool or uses the word search.",
+  "classes": {
+    "quick": "One fresh fact. Any web search should do.",
+    "conditions": "A long question with conditions: dates, exclusions, places, versions.",
+    "find": "Find a list of companies that fit a rule, the kind of question a sales or research agent gets."
+  },
+  "questions": [
+    { "id": "q01", "class": "quick", "text": "What is the latest stable version of Node.js, and when was it released?" },
+    { "id": "q02", "class": "quick", "text": "Who is the current chief executive of Intel?" },
+    { "id": "q03", "class": "quick", "text": "What was the closing value of the S&P 500 on the most recent trading day?" },
+    { "id": "q04", "class": "quick", "text": "What is the current target range for the federal funds rate in the United States?" },
+    { "id": "q05", "class": "quick", "text": "Which team won the most recent MLS Cup?" },
+    { "id": "q06", "class": "quick", "text": "What is the newest iPhone model on sale, and what is its starting price in the United States?" },
+    { "id": "q07", "class": "quick", "text": "What is the current national average price of regular gasoline in the United States?" },
+    { "id": "q08", "class": "quick", "text": "When is the next crewed launch to the International Space Station scheduled?" },
+
+    { "id": "q09", "class": "conditions", "text": "Which European Union countries, leaving out Germany and France, passed a national law on artificial intelligence oversight during 2026? Give the name of the law and the month for each." },
+    { "id": "q10", "class": "conditions", "text": "Which Python web frameworks released a new major version in the second half of 2026, and what was the main breaking change in each?" },
+    { "id": "q11", "class": "conditions", "text": "Which US states raise their minimum wage on January 1, 2027? List only the states where the new rate is above 15 dollars an hour." },
+    { "id": "q12", "class": "conditions", "text": "Which publicly traded companies based outside the United States reported a data breach affecting more than one million people in the last three months?" },
+    { "id": "q13", "class": "conditions", "text": "Find blog posts from 2026 by engineers who moved a production system off Postgres to another database and later moved back. Say why they reversed." },
+    { "id": "q14", "class": "conditions", "text": "Which open source vector databases added built in hybrid retrieval in a release after their version 1.0, and in which version did it land?" },
+    { "id": "q15", "class": "conditions", "text": "Find government guidance published in 2026, outside the United States, on the use of generative AI by ambulance or emergency medical services." },
+    { "id": "q16", "class": "conditions", "text": "Find peer reviewed papers published after June 2026 that test retrieval for AI agents on legal documents. Leave out papers that only use English language data." },
+
+    { "id": "q17", "class": "find", "text": "Find ten companies founded since 2024 that build AI agents for insurance claims. Give the headquarters city and website for each." },
+    { "id": "q18", "class": "find", "text": "Which startups in New York raised a Series A in the last six months for developer tools? Give the company, the amount and the lead investor." },
+    { "id": "q19", "class": "find", "text": "Find companies that sell an API priced by usage and are hiring a head of revenue operations right now." },
+    { "id": "q20", "class": "find", "text": "List European fintech companies that announced a seed or Series A round in the last ninety days and have no office in the United States." },
+    { "id": "q21", "class": "find", "text": "Find business software companies with 200 to 500 employees that published a case study in 2026 about using AI agents in their own customer support." },
+    { "id": "q22", "class": "find", "text": "Which trucking or logistics companies announced a pilot of driverless trucks on US highways in the last quarter?" },
+    { "id": "q23", "class": "find", "text": "Find law firms that publicly announced in 2026 that they adopted an AI research assistant, with the product each one chose." },
+    { "id": "q24", "class": "find", "text": "Find software companies that announced a price increase for their API in the last sixty days, with a link to each announcement." }
+  ]
+}
