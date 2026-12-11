@@ -24,7 +24,7 @@ test('the bootstrap is gone', () => {
 
 test('intervalByQuestion: wilson on the share times the number of questions, rounded; null without questions', () => {
   const w = wilson((3 / 66) * 22, 22);
-  assert.deepEqual(intervalByQuestion(3 / 66, 22), [round(w[0]), round(w[1])]);
+  assert.deepEqual(intervalByQuestion(3 / 66, 22), [round(w[0], 5), round(w[1], 5)]);
   assert.equal(intervalByQuestion(0.5, 0), null);
   assert.equal(intervalByQuestion(0.5, -1), null);
   assert.equal(intervalByQuestion(NaN, 10), null);
@@ -92,9 +92,9 @@ test('countPicks: a hand counted table with all four states', () => {
   assert.equal(s.questionsDecided, 3, 'q3 never searched');
   assert.deepEqual(s.interval, intervalByQuestion(4 / 5, 3));
   const w = wilson((4 / 5) * 3, 3);
-  assert.deepEqual(s.interval, [round(w[0]), round(w[1])]);
+  assert.deepEqual(s.interval, [round(w[0], 5), round(w[1], 5)]);
   const wa = wilson((2 / 5) * 3, 3);
-  assert.deepEqual(s.intervalAlone, [round(wa[0]), round(wa[1])]);
+  assert.deepEqual(s.intervalAlone, [round(wa[0], 5), round(wa[1], 5)]);
 
   const web = countPicks(recs, 'firstWebSide');
   assert.deepEqual([web.exa, web.both, web.builtin, web.none, web.decided, web.exaAny, web.questionsDecided], [3, 1, 2, 1, 6, 4, 4]);
@@ -113,13 +113,13 @@ test('countPicks: an interval of zero width is never shown when every question a
   const a = countPicks(never, 'firstSearchSide');
   assert.deepEqual([a.exaAny, a.decided, a.questionsDecided], [0, 66, 22]);
   const w0 = wilson(0, 22);
-  assert.deepEqual(a.interval, [round(w0[0]), round(w0[1])]);
+  assert.deepEqual(a.interval, [round(w0[0], 5), round(w0[1], 5)]);
   assert.ok(a.interval[1] > 0.14 && a.interval[1] < 0.16);
 
   const always = never.map((r) => ({ ...r, firstSearchSide: 'exa' }));
   const b = countPicks(always, 'firstSearchSide');
   const w1 = wilson(22, 22);
-  assert.deepEqual(b.interval, [round(w1[0]), round(w1[1])]);
+  assert.deepEqual(b.interval, [round(w1[0], 5), round(w1[1], 5)]);
   assert.ok(b.interval[0] < 0.86 && b.interval[1] === 1);
 
   const together = never.map((r) => ({ ...r, firstSearchSide: 'both' }));

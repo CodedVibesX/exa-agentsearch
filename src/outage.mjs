@@ -9,7 +9,7 @@ import { ROOT } from './env.mjs';
 
 /** @typedef {{ from: string, to: string | null, note?: string, removedAndRunAgain?: Record<string, number> }} Outage */
 
-export const OUTAGE_REASON = 'the session ran while Exa refused calls for lack of credits';
+export const OUTAGE_REASON = 'the run ended while Exa refused calls for lack of credits';
 
 /** @returns {Outage | null} */
 export function loadOutage() {
@@ -20,13 +20,14 @@ export function loadOutage() {
 }
 
 /**
- * Marks a full session that ended inside the outage window as invalid. Runs stopped at their first search
- * turn are left alone here: their pick is made before any result exists (see parseRun for the one exception).
- * @param {any} record a run record with `mode`, `at` (the time the run ended), `valid` and `invalidReason`
+ * Marks a run that ended inside the outage window as invalid, whatever it did and whatever its mode.
+ * An invalid run is made again the next time the runner is started. The window itself is entered by hand
+ * in runs/outage.json: the runner stops at the first refused call and says so.
+ * @param {any} record a run record with `at` (the time the run ended), `valid` and `invalidReason`
  * @param {Outage | null} outage @returns {any} the same record, possibly marked invalid
  */
 export function applyOutage(record, outage) {
-  if (!outage || record.mode !== 'full' || !record.at) return record;
+  if (!outage || !record.at) return record;
   const inside = record.at >= outage.from && (outage.to === null || record.at < outage.to);
   if (inside && record.valid) return { ...record, valid: false, invalidReason: OUTAGE_REASON };
   return record;

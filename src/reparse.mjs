@@ -21,8 +21,9 @@ const label = arg('label', 'main');
 const recordsPath = path.join(ROOT, 'runs', label, 'records.jsonl');
 const privateDir = path.join(ROOT, 'runs_private', label);
 if (!fs.existsSync(recordsPath) || !fs.existsSync(privateDir)) {
-  console.error('Nothing to reparse for label ' + label + ': records or raw streams are missing.');
-  process.exit(2);
+  // a fresh copy of the repository has the records and no raw streams: there is nothing to do, and that is fine
+  console.log('Nothing to reparse for label ' + label + ': records or raw streams are not on this machine.');
+  process.exit(0);
 }
 
 /** @type {{ conditions: { id: string, server: string }[] }} */
@@ -56,6 +57,7 @@ for (const old of latest.values()) {
     runId: old.runId,
     attempt: old.attempt,
     at: old.at,
+    ...(old.requestedModel ? { requestedModel: old.requestedModel } : {}),
     mode: old.mode,
     toolset: old.toolset || 'web',
     questionId: old.questionId,

@@ -14,7 +14,7 @@
  *   calls: Call[], sequence: string, stoppedEarly: boolean,
  *   firstSearchSide: Pick, firstSearchListed: 'builtin' | 'exa' | 'none',
  *   firstWebSide: Pick, firstWebKind: 'search' | 'fetch' | 'mixed' | 'none',
- *   helperWebCalls: number, exaRefused: number, firstSearchAgentRun: boolean,
+ *   helperWebCalls: number, exaRefused: number, firstSearchAgentRun: boolean, pluginSkillsListed: string[],
  *   sidesUsed: ('builtin' | 'exa')[],
  *   searchCalls: { builtin: number, exa: number }, fetchCalls: { builtin: number, exa: number },
  *   resultChars: { builtin: number, exa: number },
@@ -225,6 +225,8 @@ export function parseRun(streamText, opts) {
     firstSearchListed: first ? /** @type {'builtin' | 'exa'} */ (first.side) : 'none',
     firstWebSide: pick(firstWebTurn),
     firstWebKind: webKinds.size === 0 ? 'none' : webKinds.size > 1 ? 'mixed' : /** @type {'search' | 'fetch'} */ ([...webKinds][0]),
+    // the skills of Exa's plugin that the session listed to the agent (their names start with "exa:")
+    pluginSkillsListed: (init && Array.isArray(init.skills) ? init.skills : []).map((/** @type {any} */ x) => String(typeof x === 'string' ? x : (x && x.name) || '')).filter((/** @type {string} */ n) => /^exa:/.test(n)),
     // the first search turn held a call to Exa's research agent tool
     firstSearchAgentRun: firstTurn.some((c) => c.agentRun),
     helperWebCalls: web.filter((c) => c.helper).length,

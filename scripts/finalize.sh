@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Rebuilds every record from the private raw streams with the current parser, refreshes the run details,
 # and rebuilds the report. Run it after scripts/run_matrix.sh on the machine that holds runs_private/.
-set -u
+set -eu
 B="questions/questions_b.json"
 for L in main deferred setb deferredb full opus; do
   [ -f "runs/$L/records.jsonl" ] || continue

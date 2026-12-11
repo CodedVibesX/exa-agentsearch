@@ -76,7 +76,7 @@ function conditionsInRecords() {
 const recorded = metaOnly ? conditionsInRecords() : new Set();
 const conditions = cFile.conditions.filter((c) => (metaOnly ? recorded.has(c.id) : wantConditions.length === 0 || wantConditions.includes(c.id)));
 
-if (!loadExaKey()) {
+if (!metaOnly && !loadExaKey()) {
   console.error('No Exa key. Put it after EXA_API_KEY= in .env, then run: npm run check-key');
   process.exit(2);
 }
@@ -395,7 +395,7 @@ async function main() {
       if (!line.trim()) continue;
       try {
         const r = JSON.parse(line);
-        if (r.valid) done.add(jobKey(r.model, r.mode, r.toolset || 'web', r.condition, r.questionId, r.repeat));
+        if (r.valid) done.add(jobKey(r.requestedModel || r.model, r.mode, r.toolset || 'web', r.condition, r.questionId, r.repeat));
       } catch {
         // skip a broken line
       }
@@ -433,6 +433,7 @@ async function main() {
         runId,
         attempt,
         at: new Date().toISOString(),
+        requestedModel: model,
         mode,
         toolset,
         questionId: job.q.id,
@@ -452,7 +453,10 @@ async function main() {
         outOfCredits = true;
         break;
       }
-      if (parsed.valid) break;
+      // A second attempt is made only when the session never started (no init event in the stream), which
+      // says nothing about the agent. A session that started is recorded as it ended, valid or not: trying
+      // again until a run comes out valid would choose runs by what the agent did.
+      if (/"subtype":"init"/.test(out.stream)) break;
       if (/rate.?limit|overloaded|529|429/i.test(out.stream + out.stderr)) await sleep(60000);
       else await sleep(3000);
     }

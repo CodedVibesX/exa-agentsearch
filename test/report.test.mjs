@@ -100,14 +100,18 @@ test('summary.headline: the arm and rows named in conditions/grid.json', () => {
   assert.equal(s.headline.scope, 'arms.1');
   assert.equal(s.headline.title, ARM_TITLES.deferred);
   assert.equal(s.headline.toolset, 'default');
-  assert.deepEqual(s.headline.rows.map((r) => r.condition), GRID.headline.candidates[0]);
+  // the first list of headline rows in which every wording has runs in this made up arm
+  const wantIds = ['hosted', 'plugin', 'hostedline'];
+  assert.ok(GRID.headline.candidates.some((l) => l.join() === wantIds.join()), 'the made up arm covers one of the listed headlines');
+  assert.deepEqual(s.headline.rows.map((r) => r.condition), wantIds);
   const want = {
     hosted: { runs: 6, decided: 5, exaAny: 3, exa: 2, both: 1, builtin: 2, none: 1 },
     plugin: { runs: 6, decided: 5, exaAny: 4, exa: 3, both: 1, builtin: 1, none: 1 },
     hostedline: { runs: 3, decided: 2, exaAny: 2, exa: 1, both: 1, builtin: 0, none: 1 },
   };
   for (const r of s.headline.rows) {
-    const { interval, ...counts } = r;
+    const { interval, agentRunFirst, ...counts } = r;
+    assert.equal(agentRunFirst, 0);
     assert.deepEqual(counts, { condition: r.condition, label: labelOf(r.condition), ...want[r.condition] });
     assert.ok(Array.isArray(interval) && interval[0] <= r.exaAny / r.decided && interval[1] >= r.exaAny / r.decided, 'the interval holds the share');
   }
@@ -202,11 +206,12 @@ test('renderReadmeBlock: each headline count once in the bold first line, no bla
   }
   assert.equal([...lines[0].matchAll(/\d+ of \d+/g)].length, s.headline.rows.length);
   noBlanks(block, 'README block');
-  assert.match(block, /^44 runs on 2026-12-10 /m);
-  assert.match(block, /^95% intervals for the rows in bold/m);
+  assert.match(block, /^95% intervals \(/m);
+  assert.match(block, /^!\[Three rows of tiles/m);
   const counts = renderReadmeCounts(s);
+  assert.match(counts, /^44 runs on 2026-12-10 /);
   noBlanks(counts, 'README counts block');
-  assert.match(counts, /^The same three texts in two places, word for word:$/m);
+  assert.match(counts, /^The same three texts in two places, word for word\./m);
   assert.match(counts, /^\| Arm \| Valid runs \| Dropped \| Refused after the pick \|$/m);
   const both = withReadmeBlocks('a\n<!-- results:start -->\nSTALE_TEXT\n<!-- results:end -->\nb\n<!-- counts:start -->\nSTALE_TEXT\n<!-- counts:end -->\nc\n', s);
   assert.ok(both.includes(block) && both.includes(counts) && !both.includes('STALE_TEXT'));

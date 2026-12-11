@@ -72,6 +72,10 @@ const lines = rows.map((r, i) => {
   return '<div class="row"><div class="txt"><div class="lab">' + esc(r.label) + '</div><div class="big">' + count + '</div></div><div class="gw">' + (i === 0 ? glabels : '') + grid(r.condition) + '</div></div>';
 }).join('');
 
+// The reason, when the data has it: what the agent asked the tool search step for first.
+const w = data.headline.why;
+const why = w && w.runs > 0 ? 'The agent sees tool names only: it asked for its own search by name in ' + esc(num(w.builtInAloneByName)) + ' of ' + esc(num(w.runs)) + ' runs.' : '';
+
 const KEY = [['exa', 'Exa alone'], ['both', 'Both at once'], ['builtin', 'Built in alone'], ['none', 'No search call'], ['missing', 'No valid run yet']];
 const legend = KEY.filter(([s]) => used.has(s)).map(([s, t]) => '<span class="key"><i class="t ' + s + '"></i>' + t + '</span>').join('');
 
@@ -81,7 +85,7 @@ const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
   html, body { margin: 0; width: 1200px; height: 630px; background: #f2f2f2; color: #0a0a0a; font-family: Geist, system-ui, "Segoe UI", sans-serif; }
   .card { box-sizing: border-box; width: 1200px; height: 630px; padding: 48px 64px 40px; display: flex; flex-direction: column; }
   h1 { font-size: 54px; line-height: 1.02; letter-spacing: -0.035em; margin: 0 0 30px; font-weight: 700; }
-  .rows { display: grid; gap: 30px; }
+  .rows { display: grid; gap: 26px; }
   .gw { width: 500px; flex: none; }
   .gl { display: flex; gap: 14px; font-size: 15px; color: #4a4a4a; margin-bottom: 6px; }
   .gl span { min-width: 0; white-space: nowrap; }
@@ -103,12 +107,14 @@ const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
   .legend { margin-top: auto; display: flex; gap: 26px; font-size: 18px; color: #4a4a4a; }
   .key { display: inline-flex; align-items: center; gap: 8px; }
   .key .t { width: 16px; height: 16px; }
-  .foot { font-size: 18px; color: #4a4a4a; margin-top: 14px; padding-top: 14px; border-top: 1px solid #cfcfcf; display: flex; justify-content: space-between; gap: 24px; }
+  .foot { font-size: 16px; color: #4a4a4a; margin-top: 12px; padding-top: 12px; border-top: 1px solid #cfcfcf; display: flex; justify-content: space-between; align-items: end; gap: 24px; }
+  .foot .why { display: block; color: #0a0a0a; font-weight: 500; font-size: 18px; margin-bottom: 2px; }
+  .foot .site { white-space: nowrap; }
 </style></head><body><div class="card">
 <h1>Installed is not the same as called.</h1>
 <div class="rows">${lines}</div>
 <div class="legend"><span>One tile is one run:</span>${legend}</div>
-<div class="foot"><span>${esc(data.headline.title)}. Exa in the first search turn, of the runs that searched.</span><span>${esc(SITE)}</span></div>
+<div class="foot"><span>${why ? '<span class="why">' + why + '</span>' : ''}${esc(data.headline.title)}. Exa in the first search turn, of the runs that searched.</span><span class="site">${esc(SITE)}</span></div>
 </div></body></html>`;
 
 const require = createRequire(import.meta.url);

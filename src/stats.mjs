@@ -26,7 +26,8 @@ export function wilson(k, n) {
 export function intervalByQuestion(share, questions) {
   if (!(questions > 0) || !Number.isFinite(share)) return null;
   const [lo, hi] = wilson(share * questions, questions);
-  return [round(lo), round(hi)];
+  // five digits are kept, so that a whole percent shown later is rounded once from the real value
+  return [round(lo, 5), round(hi, 5)];
 }
 
 /** @param {number[]} values @returns {number | null} */

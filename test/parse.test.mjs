@@ -388,3 +388,20 @@ test('a run that never searched and had a call refused is invalid', () => {
   );
   assert.equal(r.valid, false);
 });
+
+test('the skills of the plugin that a session lists are kept by name, and the research agent tool counts as a call to Exa', () => {
+  const start = { ...init(), skills: ['exa:search', 'exa:exa-agent', 'some-other-skill'] };
+  start.tools = [...start.tools, 'mcp__exa__agent_run', 'mcp__exa__agent_run_status'];
+  const r = parseRun(
+    stream(start, ...message('m1', { id: 'a', name: 'mcp__exa__agent_run', input: { query: 'made up task' } }), user({ id: 'a', content: 'not allowed', isError: true })),
+    { exaServer: 'exa', stoppedEarly: true },
+  );
+  assert.deepEqual(r.pluginSkillsListed, ['exa:search', 'exa:exa-agent']);
+  assert.equal(r.valid, true);
+  assert.equal(r.firstSearchSide, 'exa');
+  assert.equal(r.firstSearchAgentRun, true);
+  assert.equal(r.calls[0].agentRun, true);
+  assert.deepEqual(classifyTool('mcp__exa__agent_run'), { side: 'exa', kind: 'search' });
+  assert.deepEqual(classifyTool('mcp__exa__agent_run_status'), { side: 'exa', kind: 'other' });
+  assert.deepEqual(parseRun(stream(init(), result()), { exaServer: 'exa' }).pluginSkillsListed, []);
+});

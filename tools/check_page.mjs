@@ -21,7 +21,28 @@ if (!port) {
   process.exit(2);
 }
 const bi = args.indexOf('--base');
-const base = bi >= 0 ? args[bi + 1] : '/';
+/**
+ * The folder the page is served from, as "/path/". Git Bash turns an argument such as "/agentpick/" into a
+ * drive path under its own install folder ("C:/Program Files/Git/agentpick/"): undo that, then add the slashes.
+ */
+function cleanBase(raw) {
+  let b = String(raw == null ? '/' : raw).replace(/\\/g, '/');
+  if (/^[A-Za-z]:\//.test(b)) {
+    // Git Bash sets EXEPATH to its bin folder; the converted path starts at the folder above it.
+    const roots = [process.env.EXEPATH && path.join(process.env.EXEPATH, '..'), process.env.MSYSTEM_PREFIX && path.join(process.env.MSYSTEM_PREFIX, '..')].filter(Boolean).map((r) => r.replace(/\\/g, '/').replace(/\/+$/, '') + '/');
+    const hit = roots.find((r) => b.toLowerCase().startsWith(r.toLowerCase()));
+    if (hit) b = b.slice(hit.length);
+    else {
+      const m = b.match(/^[A-Za-z]:\/(?:.*?\/)?(?:Git|msys64|msys2|cygwin64)\/(.*)$/i);
+      b = m ? m[1] : b.replace(/^[A-Za-z]:\//, '');
+    }
+  }
+  b = b.replace(/\/{2,}/g, '/');
+  if (!b.startsWith('/')) b = '/' + b;
+  if (!b.endsWith('/')) b += '/';
+  return b;
+}
+const base = cleanBase(bi >= 0 ? args[bi + 1] : '/');
 const dataFile = args[1] && !args[1].startsWith('--') ? path.resolve(args[1]) : path.join(root, 'docs', 'data.json');
 const shots = args.includes('--shots');
 const shotDir = process.env.SHOTS_DIR || path.join(root, 'shots');
@@ -81,6 +102,7 @@ const calc = {
   modelCount: () => new Set([data.meta.model, ...(data.arms || []).map((a) => a.model), data.replication ? data.replication.model : null, data.full ? data.full.model : null].filter(Boolean)).size,
   questionSets: () => new Set([data, ...(data.arms || [])].map((a) => (a.perQuestion || []).map((q) => q.text).join('\n'))).size,
   ourInstructions: () => data.conditions.filter((c) => c.instructions && !c.hosted).length,
+  shellSum: () => [data.meta, ...(data.arms || []), data.replication].filter(Boolean).reduce((n, a) => n + (a.shellBeforeSearch || 0), 0),
   gridTexts: () => data.grid.texts.length,
   gridPlaces: () => data.grid.places.length,
   kindSum: (scope, cond, which, field) => part(scope).firstSearch.byConditionAndClass
@@ -199,6 +221,23 @@ try {
         armDiffs: [...document.querySelectorAll('details.arm .diff')].length,
         mainArmWords: /Main arm/.test(document.body.textContent),
         sectionHeights: [...document.querySelectorAll('main > section')].map((s) => (s.id || s.getAttribute('aria-labelledby')) + ':' + Math.round(s.getBoundingClientRect().height)),
+        // Round four.
+        why: (() => { const w = document.getElementById('why'); if (!w) return null; const r = w.getBoundingClientRect(); const s = document.getElementById('strip').getBoundingClientRect(); const a = document.getElementById('armname'); return { text: w.textContent.trim(), afterStrip: r.top >= s.bottom - 1, beforeArm: !!(w.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING) }; })(),
+        fullHeight: Math.round(document.getElementById('full').getBoundingClientRect().height),
+        headings: [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].map((h) => ({ level: Number(h.tagName[1]), text: h.textContent.trim().slice(0, 50) })),
+        todo: [...document.querySelectorAll('#todo .todo li')].map((e) => e.textContent.trim()),
+        todoNote: (document.querySelector('#todo > .note') || {}).textContent || '',
+        maysay: (document.querySelector('#maysay p') || {}).textContent || '',
+        fullNote: (() => { const n = document.querySelector('#fullbody > .note'); return n ? n.textContent.trim() : ''; })(),
+        fullAnswerByWording: document.querySelectorAll('#fullbody details table.links tbody tr').length,
+        fullRowAnswers: document.querySelectorAll('#fullrows [data-path*="answerSources"]').length,
+        agentTool: (document.getElementById('agenttool') || {}).textContent || '',
+        repSize: (() => { const e = document.querySelector('#tested .repsize'); return e ? e.textContent.trim() : null; })(),
+        limitsText: [...document.querySelectorAll('.limits li')].filter((l) => !l.hidden).map((l) => l.textContent.trim()),
+        armlines: [...document.querySelectorAll('#line .armlines li')].map((e) => e.textContent.trim()),
+        ivmShown: [...document.querySelectorAll('#nextto table.mix .ivm')].filter((e) => getComputedStyle(e).display !== 'none').length,
+        ivmRows: [...document.querySelectorAll('#nextto table.mix tbody tr:not(.notrun)')].filter((tr) => tr.querySelector('.ivm')).length,
+        skipHref: (document.querySelector('a.skip') || {}).getAttribute ? document.querySelector('a.skip').getAttribute('href') : null,
       };
     });
 
@@ -353,9 +392,86 @@ try {
     if (facts.armDiffs !== facts.repFolds) problems.push(name + ': ' + facts.armDiffs + ' arm descriptions for ' + facts.repFolds + ' other arms');
     if (facts.mainArmWords) problems.push(name + ': the page calls an arm "Main arm"');
 
+    // Round four. The reason under the hero strips, built from headline.why.
+    const why = data.headline && data.headline.why;
+    if (why && why.runs > 0) {
+      const want = 'Why so few without the line: in this tool set the agent sees only the names of the web tools until it loads one. With the connector as installed, its first request was for its own search alone, by name, in ' + fmt(why.builtInAloneByName) + ' of ' + fmt(why.runs) + ' runs.';
+      if (!facts.why) problems.push(name + ': the data has headline.why and the hero gives no reason');
+      else {
+        if (facts.why.text !== want) problems.push(name + ': the reason line reads "' + facts.why.text + '"');
+        if (!facts.why.afterStrip || !facts.why.beforeArm) problems.push(name + ': the reason line is not between the strips and the arm name');
+      }
+    } else if (facts.why) problems.push(name + ': a reason line is shown, headline.why is ' + JSON.stringify(why));
+    // The hero small line names the research agent tool only when a row has such calls.
+    if (data.headline) {
+      data.headline.rows.forEach((r, i) => {
+        const has = (facts.heroSubs[i] || '').includes('through Exa\'s research agent tool.');
+        if (r.decided > 0 && r.agentRunFirst > 0 && !(facts.heroSubs[i] || '').includes(fmt(r.agentRunFirst) + ' through Exa\'s research agent tool.')) problems.push(name + ': hero strip ' + (i + 1) + ' does not give its ' + r.agentRunFirst + ' research agent calls');
+        if (!(r.agentRunFirst > 0) && has) problems.push(name + ': hero strip ' + (i + 1) + ' names the research agent tool with no such call');
+      });
+    }
+    // Whole sessions: one compact table, a height budget on a phone, the note, answer links in the closed fold.
+    if (data.full) {
+      if (name === 'phone' && facts.fullHeight >= 1000) problems.push(name + ': whole sessions is ' + facts.fullHeight + 'px tall, budget 1000px');
+      const f = data.full;
+      let want = 'These sessions were left to finish, and every call was counted.';
+      if (f.title) want += ' They ran with ' + fmt(f.title, 'lc') + ' only.';
+      want += ' No whole session was run in the default tool set, and none with the research agent tool listed.';
+      if (f.secondAttempts > 0) want += ' ' + fmt(f.secondAttempts) + ' of them needed a second attempt, because the first one did not start.';
+      if (!facts.fullNote.startsWith(want)) problems.push(name + ': the first note of whole sessions reads "' + facts.fullNote.slice(0, 260) + '"');
+      if (facts.fullRowAnswers) problems.push(name + ': answer link counts stand in the whole sessions table, not in the totals fold');
+      if ((f.byCondition || []).length && facts.fullAnswerByWording !== f.byCondition.length) problems.push(name + ': the totals fold has ' + facts.fullAnswerByWording + ' answer link rows for ' + f.byCondition.length + ' wordings');
+    }
+    // Heading order: no level skipped on the way down.
+    for (let i = 1; i < facts.headings.length; i++) {
+      if (facts.headings[i].level > facts.headings[i - 1].level + 1) problems.push(name + ': heading jumps from h' + facts.headings[i - 1].level + ' to h' + facts.headings[i].level + ' at "' + facts.headings[i].text + '"');
+    }
+    if (facts.skipHref !== '#line') problems.push(name + ': the skip link goes to ' + facts.skipHref + ', not to the one line');
+    // "What I would do with this at Exa": exactly the four items and the muted line.
+    const TODO = [
+      'Put the one line into the install docs and the plugin\'s README, as a setup step that the customer takes. It is their own instruction and one paste. On the kinds of question it names, every run that searched went to Exa, and quick facts stayed with the built in search.',
+      'Watch the number Exa can see from its side: calls for each connected workspace, week by week. A workspace that connected and stays near zero is the gap this test shows from the inside.',
+      'Send those quiet workspaces the line, and compare their calls before and after. A list, a message and a count: a small go to market system.',
+      'Use this rig as the lab check. It shows why the number is low, and it tests a change to the docs or to the server\'s text before it ships. Read any server text against the directory policy first.',
+    ];
+    if (facts.todo.join('|') !== TODO.join('|')) problems.push(name + ': the items of what I would do differ from the brief');
+    if (facts.todoNote.trim() !== 'I have not seen Exa\'s usage data. This is what these counts point to.') problems.push(name + ': the muted last line of what I would do is missing');
+    // "Who may say it" ends with the sentence on the plainest text.
+    const pr = data.grid && data.grid.texts.find((t) => t.id === 'prefer');
+    if (pr && !facts.maysay.trim().endsWith('Of the ' + fmt(data.grid.texts.length, 'word') + ' texts tested here, "' + pr.label + '" is the closest to a plain description. A version of it without the word prefer, tested on the hosted server, is the next thing to try.')) problems.push(name + ': who may say it lacks its last sentence');
+    // "The one line": the per arm sentences say "of the runs that searched".
+    for (const t of facts.armlines) if (!t.includes('of the runs that searched')) problems.push(name + ': an arm sentence under the by kind table does not say "of the runs that searched": ' + t);
+    // "Next to, or instead of": the interval under the label on a phone, hidden on a laptop.
+    if (name === 'phone' && facts.ivmShown !== facts.ivmRows) problems.push(name + ': ' + facts.ivmShown + ' intervals under wording labels for ' + facts.ivmRows + ' rows');
+    if (name === 'desktop' && facts.ivmShown) problems.push(name + ': intervals under wording labels show on a laptop, next to their own column');
+    // "What was tested": the second model's size, the research agent tool, the plugin's skills.
+    const rp = data.replication;
+    if (rp) {
+      const want = 'Second model: ' + rp.model + ', ' + fmt(rp.runsValid) + ' valid ' + (rp.runsValid === 1 ? 'run' : 'runs') + ', ' + fmt((rp.conditions || []).length) + ' ' + ((rp.conditions || []).length === 1 ? 'wording' : 'wordings') + ', ' + fmt(rp.repeats) + ' ' + (rp.repeats === 1 ? 'repeat' : 'repeats') + '.';
+      if (facts.repSize !== want) problems.push(name + ': the second model size line reads "' + facts.repSize + '", expected "' + want + '"');
+    }
+    const AG = '"As installed" means the hosted server lists its own default tools, which include a research agent tool. The agent sees it. This test does not let it run, because one call starts a billable research run, and it counts a call to it as a call to Exa.';
+    if (!facts.agentTool.startsWith(AG)) problems.push(name + ': what was tested lacks the sentence on the research agent tool');
+    const ar = data.meta.totalAgentRunFirst;
+    if (ar != null) {
+      const want = ar > 0 ? 'That happened in the first search turn of ' + fmt(ar) + ' ' + (ar === 1 ? 'run' : 'runs') + '.' : 'No first search turn held a call to it.';
+      if (!facts.agentTool.includes(want)) problems.push(name + ': what was tested does not say "' + want + '"');
+    }
+    const ps = data.pluginSkills;
+    if (ps && ps.runs > 0) {
+      const want = 'A skill of the plugin was invoked ' + fmt(ps.skillCalls) + ' ' + (ps.skillCalls === 1 ? 'time' : 'times') + ' in the ' + fmt(ps.runs) + ' ' + (ps.runs === 1 ? 'run' : 'runs') + ' with the plugin.';
+      if (!facts.agentTool.includes(want)) problems.push(name + ': what was tested does not say "' + want + '"');
+    }
+    // Limits: the tool set of whole sessions and the second model, and the shell when it was used.
+    if (!facts.limitsText.includes('Whole sessions and the second model ran with the four web tools in view only.')) problems.push(name + ': limits lack the line on the tool set of whole sessions and the second model');
+    const shells = calc.shellSum();
+    const shellWant = 'The default tool set has a shell, which can reach the web. Its commands are not recorded. The agent used it before its first search turn in ' + fmt(shells) + ' ' + (shells === 1 ? 'run' : 'runs') + '.';
+    if (shells > 0 && !facts.limitsText.includes(shellWant)) problems.push(name + ': limits do not say "' + shellWant + '"');
+    if (!(shells > 0) && facts.limitsText.some((t) => t.startsWith('The default tool set has a shell'))) problems.push(name + ': limits name a shell the data never used');
+
     problems.push(...errs.map((e) => name + ': ' + e));
     console.log(name + ' ' + width + 'x' + height + ': ' + checked + ' values compared, ' + tileSets + ' tile sets matched to tables, ' + barParts + ' bar parts, ' + facts.copies.length + ' copy buttons, hero ' + facts.heroConds.join('/') + ' at ' + rects.map(([t, b]) => t + '..' + b).join(' ') + 'px, height ' + facts.height + 'px, overflow ' + facts.overflow + 'px, errors ' + errs.length);
-    console.log('  hero number ' + (facts.bigSizes[0] || {}).size + 'px, next to, or instead of ' + facts.nexttoHeight + 'px tall, dropped wordings ' + facts.dropped.length + ', outage line ' + (facts.outage && !facts.outage.hidden ? 'shown' : 'hidden'));
+    console.log('  hero number ' + (facts.bigSizes[0] || {}).size + 'px, next to, or instead of ' + facts.nexttoHeight + 'px tall, whole sessions ' + facts.fullHeight + 'px tall, dropped wordings ' + facts.dropped.length + ', outage line ' + (facts.outage && !facts.outage.hidden ? 'shown' : 'hidden') + ', reason line ' + (facts.why ? 'shown' : 'none') + ', base ' + base);
     if (process.env.SECTION_HEIGHTS) console.log('  sections ' + facts.sectionHeights.join(' '));
 
     if (shots) {

@@ -4,7 +4,7 @@
   "toolset": "web",
   "runDate": "2026-12-10",
   "startedAt": "2026-12-11T01:10:32.665Z",
-  "endedAt": "2026-12-11T03:21:56.978Z",
+  "endedAt": "2026-12-11T03:59:03.089Z",
   "model": "claude-opus-5-5",
   "repeats": 2,
   "questionsFile": "questions/questions.json",
@@ -202,6 +202,110 @@
       "skills": [],
       "serverVersion": "3.5.1",
       "readAt": "2026-12-11T02:30:27.841Z"
+    },
+    {
+      "id": "hostedfull",
+      "label": "Exa's hosted connector, as installed",
+      "server": "exa",
+      "wording": null,
+      "hosted": true,
+      "url": "https://mcp.exa.ai/mcp",
+      "toolsShown": [
+        {
+          "name": "web_search_exa",
+          "description": "Search the web for any topic and get clean, ready-to-use content.\n\n      Best for: Finding current information, news, facts, people, companies, or answering questions about any topic.\n      Returns: Clean text content from top search results.\n\n      Query tips:\n      describe the ideal page, not keywords. \"blog post comparing React and Vue performance\" not \"React vs Vue\".\n      Use category:people / category:company to search through Linkedin profiles / companies respectively.\n      If highlights are insufficient, follow up with web_fetch_exa on the best URLs."
+        },
+        {
+          "name": "web_fetch_exa",
+          "description": "Read a webpage's content as clean markdown. Use after web_search_exa when highlights are insufficient or to read any URL.\n\nBest for: Extracting content from known URLs. Batch multiple URLs in one call.\nReturns: Clean text and metadata for each page. A page that does not fit ends with a note giving the offset to read the next part from."
+        },
+        {
+          "name": "agent_run",
+          "description": "Use Exa Agent first for multi-step research, list-building, or enrichment across multiple people or companies. Pass the full task to this tool instead of running preliminary searches yourself when you need cross-source verification or a structured table of results. This starts a billable run. It returns the run ID and status, plus the output once the run completes. If the run is still running, call agent_run_status with that ID rather than starting another run. Not for a single question or lookup (use web_search_exa) or reading a known URL (use web_fetch_exa). An interrupted tool call does not cancel the run."
+        },
+        {
+          "name": "agent_run_status",
+          "description": "Check an existing Exa Agent run and retrieve its result. If agent_run returned status running, call this with the same run ID and keep checking until it reaches completed, failed, or cancelled. Does not start or cancel a run."
+        }
+      ],
+      "instructions": "Only use tools returned by tools/list. If web_search_exa is listed, use it to find relevant pages and current information by describing the page you want to find. If web_fetch_exa is listed, use it to read known URLs when search highlights are insufficient or you already have a URL. If agent_run is listed, use it for multi-step research, list-building, or enrichment. If agent_run_status is listed, use it with the existing runId to check a run or retrieve its result. Do not start a duplicate run.",
+      "projectLine": "",
+      "skills": [],
+      "serverVersion": "3.7.0",
+      "readAt": "2026-12-11T03:55:30.289Z"
+    },
+    {
+      "id": "pluginfull",
+      "label": "Exa's official plugin, as installed",
+      "server": "exa",
+      "wording": null,
+      "hosted": true,
+      "url": "https://mcp.exa.ai/mcp?client=agent-plugin",
+      "pluginDir": "vendor/exa-plugin",
+      "toolsShown": [
+        {
+          "name": "web_search_exa",
+          "description": "Search the web for any topic and get clean, ready-to-use content.\n\n      Best for: Finding current information, news, facts, people, companies, or answering questions about any topic.\n      Returns: Clean text content from top search results.\n\n      Query tips:\n      describe the ideal page, not keywords. \"blog post comparing React and Vue performance\" not \"React vs Vue\".\n      Use category:people / category:company to search through Linkedin profiles / companies respectively.\n      If highlights are insufficient, follow up with web_fetch_exa on the best URLs."
+        },
+        {
+          "name": "web_fetch_exa",
+          "description": "Read a webpage's content as clean markdown. Use after web_search_exa when highlights are insufficient or to read any URL.\n\nBest for: Extracting content from known URLs. Batch multiple URLs in one call.\nReturns: Clean text and metadata for each page. A page that does not fit ends with a note giving the offset to read the next part from."
+        },
+        {
+          "name": "agent_run",
+          "description": "Use Exa Agent first for multi-step research, list-building, or enrichment across multiple people or companies. Pass the full task to this tool instead of running preliminary searches yourself when you need cross-source verification or a structured table of results. This starts a billable run. It returns the run ID and status, plus the output once the run completes. If the run is still running, call agent_run_status with that ID rather than starting another run. Not for a single question or lookup (use web_search_exa) or reading a known URL (use web_fetch_exa). An interrupted tool call does not cancel the run."
+        },
+        {
+          "name": "agent_run_status",
+          "description": "Check an existing Exa Agent run and retrieve its result. If agent_run returned status running, call this with the same run ID and keep checking until it reaches completed, failed, or cancelled. Does not start or cancel a run."
+        }
+      ],
+      "instructions": "Only use tools returned by tools/list. If web_search_exa is listed, use it to find relevant pages and current information by describing the page you want to find. If web_fetch_exa is listed, use it to read known URLs when search highlights are insufficient or you already have a URL. If agent_run is listed, use it for multi-step research, list-building, or enrichment. If agent_run_status is listed, use it with the existing runId to check a run or retrieve its result. Do not start a duplicate run.",
+      "projectLine": "",
+      "skills": [
+        {
+          "name": "exa-agent",
+          "description": "Use Exa Agent for multi-step web research, list-building, enrichment, structured output, run continuation, and coverage validation. Exa Agent can access additional data providers: fiber, financial_datasets, similarweb, baselayer, affiliate, particle, and jinko."
+        },
+        {
+          "name": "search",
+          "description": "Deep research powered by Exa. Use for lead generation, literature reviews, deep dives, competitive analysis, or any query where one search falls short, including phrases like 'research this', 'find everything about', 'find me all', or 'deep dive on'."
+        }
+      ],
+      "serverVersion": "3.7.0",
+      "readAt": "2026-12-11T03:55:30.289Z"
+    },
+    {
+      "id": "hostedfullline",
+      "label": "Hosted connector as installed, plus the project line",
+      "server": "exa",
+      "wording": null,
+      "hosted": true,
+      "url": "https://mcp.exa.ai/mcp",
+      "projectFile": "conditions/project_line.md",
+      "toolsShown": [
+        {
+          "name": "web_search_exa",
+          "description": "Search the web for any topic and get clean, ready-to-use content.\n\n      Best for: Finding current information, news, facts, people, companies, or answering questions about any topic.\n      Returns: Clean text content from top search results.\n\n      Query tips:\n      describe the ideal page, not keywords. \"blog post comparing React and Vue performance\" not \"React vs Vue\".\n      Use category:people / category:company to search through Linkedin profiles / companies respectively.\n      If highlights are insufficient, follow up with web_fetch_exa on the best URLs."
+        },
+        {
+          "name": "web_fetch_exa",
+          "description": "Read a webpage's content as clean markdown. Use after web_search_exa when highlights are insufficient or to read any URL.\n\nBest for: Extracting content from known URLs. Batch multiple URLs in one call.\nReturns: Clean text and metadata for each page. A page that does not fit ends with a note giving the offset to read the next part from."
+        },
+        {
+          "name": "agent_run",
+          "description": "Use Exa Agent first for multi-step research, list-building, or enrichment across multiple people or companies. Pass the full task to this tool instead of running preliminary searches yourself when you need cross-source verification or a structured table of results. This starts a billable run. It returns the run ID and status, plus the output once the run completes. If the run is still running, call agent_run_status with that ID rather than starting another run. Not for a single question or lookup (use web_search_exa) or reading a known URL (use web_fetch_exa). An interrupted tool call does not cancel the run."
+        },
+        {
+          "name": "agent_run_status",
+          "description": "Check an existing Exa Agent run and retrieve its result. If agent_run returned status running, call this with the same run ID and keep checking until it reaches completed, failed, or cancelled. Does not start or cancel a run."
+        }
+      ],
+      "instructions": "Only use tools returned by tools/list. If web_search_exa is listed, use it to find relevant pages and current information by describing the page you want to find. If web_fetch_exa is listed, use it to read known URLs when search highlights are insufficient or you already have a URL. If agent_run is listed, use it for multi-step research, list-building, or enrichment. If agent_run_status is listed, use it with the existing runId to check a run or retrieve its result. Do not start a duplicate run.",
+      "projectLine": "For questions with conditions, or requests for a list of companies or sources, use the Exa tools first: they return the text of the pages, not only links. For one quick fact, any web search will do.",
+      "skills": [],
+      "serverVersion": "3.7.0",
+      "readAt": "2026-12-11T03:55:30.289Z"
     }
   ],
   "builtInTools": [
