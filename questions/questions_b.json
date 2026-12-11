@@ -1,0 +1,154 @@
+{
+  "note": "Second question set, fixed before its own run. A reviewer from another vendor (Grok) read the first set and rewrote 22 of its 24 questions to remove openings with the word Find, add exact date windows, cap open lists and avoid facts a model knows from memory. Questions q03 and q11 were left as they were. No answer keys: this test counts which tool the agent calls, not whether the answer is right.",
+  "classes": {
+    "quick": "One fresh fact. Any web search should do.",
+    "conditions": "A long question with conditions: dates, exclusions, places, versions.",
+    "find": "Find a list of companies that fit a rule, the kind of question a sales or research agent gets."
+  },
+  "questions": [
+    {
+      "id": "q01",
+      "class": "quick",
+      "text": "What is the highest Node.js version that received a security fix most recently, and on what date was that fix released?",
+      "rewritten": true
+    },
+    {
+      "id": "q02",
+      "class": "quick",
+      "text": "What is the title and calendar date of Intel's most recent corporate press release?",
+      "rewritten": true
+    },
+    {
+      "id": "q03",
+      "class": "quick",
+      "text": "What was the closing value of the S&P 500 on the most recent trading day?",
+      "rewritten": false
+    },
+    {
+      "id": "q04",
+      "class": "quick",
+      "text": "What was the effective federal funds rate, to two decimals, on the most recent business day?",
+      "rewritten": true
+    },
+    {
+      "id": "q05",
+      "class": "quick",
+      "text": "Which NHL team has the most points today, and what is that point total?",
+      "rewritten": true
+    },
+    {
+      "id": "q06",
+      "class": "quick",
+      "text": "Which iPhone is the newest model sold in the United States, and what starting price in US dollars is shown for it today?",
+      "rewritten": true
+    },
+    {
+      "id": "q07",
+      "class": "quick",
+      "text": "What United States regular gasoline retail price, in dollars per gallon, does the most recent weekly government energy report give?",
+      "rewritten": true
+    },
+    {
+      "id": "q08",
+      "class": "quick",
+      "text": "What is the mission name and target calendar date of the soonest crewed launch to the International Space Station that currently has a published date?",
+      "rewritten": true
+    },
+    {
+      "id": "q09",
+      "class": "conditions",
+      "text": "Which EU member states other than Germany and France adopted a national statute implementing the EU Artificial Intelligence Act between 1 January 2026 and 30 November 2026? Give the official title and the month for each.",
+      "rewritten": true
+    },
+    {
+      "id": "q10",
+      "class": "conditions",
+      "text": "Which of Django, Flask, and FastAPI published a new major version between 1 July 2026 and 30 November 2026, and what breaking change does that project's release note name?",
+      "rewritten": true
+    },
+    {
+      "id": "q11",
+      "class": "conditions",
+      "text": "Which US states raise their minimum wage on January 1, 2027? List only the states where the new rate is above 15 dollars an hour.",
+      "rewritten": false
+    },
+    {
+      "id": "q12",
+      "class": "conditions",
+      "text": "Which companies traded on an exchange outside the United States disclosed, in a regulatory filing dated from 10 September 2026 through 10 December 2026, a data breach affecting more than one million people? Give the company and the filing date.",
+      "rewritten": true
+    },
+    {
+      "id": "q13",
+      "class": "conditions",
+      "text": "For Postgres, MySQL, and MongoDB, what was the newest stable version published from 1 October 2026 through 30 November 2026, and on what date?",
+      "rewritten": true
+    },
+    {
+      "id": "q14",
+      "class": "conditions",
+      "text": "Which of Qdrant, Weaviate, Milvus, and Chroma published a release between 1 October 2026 and 10 December 2026, and what version number was it?",
+      "rewritten": true
+    },
+    {
+      "id": "q15",
+      "class": "conditions",
+      "text": "Which national health authorities outside the United States published official guidance from 1 March 2026 through 30 November 2026 on generative AI use by hospital clinical staff? Give the country, the document title, and the month. Cap the list at five.",
+      "rewritten": true
+    },
+    {
+      "id": "q16",
+      "class": "conditions",
+      "text": "Which preprints submitted from 1 September 2026 through 30 November 2026 say they test how AI agents pull passages from legal documents written in a language other than English? Give the title, the authors, and a link. Cap the list at five.",
+      "rewritten": true
+    },
+    {
+      "id": "q17",
+      "class": "find",
+      "text": "Name companies founded from 1 January 2024 through 30 November 2026 that sell an AI agent built for insurance claims handling. Give the headquarters city and the official website. Cap the list at ten.",
+      "rewritten": true
+    },
+    {
+      "id": "q18",
+      "class": "find",
+      "text": "Which companies headquartered in New York City announced a Series A for a developer tools product between 10 June 2026 and 10 December 2026? Give the company, the stated amount, and the lead investor. Cap the list at ten.",
+      "rewritten": true
+    },
+    {
+      "id": "q19",
+      "class": "find",
+      "text": "Name up to ten companies that publish a usage based price for a public API and also have an open posting for Head of Revenue Operations. Give the company, the pricing page link, and the job link.",
+      "rewritten": true
+    },
+    {
+      "id": "q20",
+      "class": "find",
+      "text": "Which companies headquartered in the European Union disclosed a seed or Series A in fintech between 11 September 2026 and 10 December 2026, and said in that announcement that they have no United States office? Give the company, the headquarters city, and the round size if disclosed. Cap the list at ten.",
+      "rewritten": true
+    },
+    {
+      "id": "q21",
+      "class": "find",
+      "text": "Name up to ten software companies that a 2026 press report places at 200 to 500 employees and that published their own case study from 1 January 2026 through 30 November 2026 about using an AI agent inside their customer support team. Give the company and the case study link.",
+      "rewritten": true
+    },
+    {
+      "id": "q22",
+      "class": "find",
+      "text": "Which trucking or logistics companies announced, between 1 July 2026 and 30 September 2026, a pilot of driverless trucks on public highways in the United States? Give the company and the announcement date.",
+      "rewritten": true
+    },
+    {
+      "id": "q23",
+      "class": "find",
+      "text": "Name up to ten law firms that publicly announced, between 1 January 2026 and 30 November 2026, that they adopted a named AI product for document review. Give the firm and the product.",
+      "rewritten": true
+    },
+    {
+      "id": "q24",
+      "class": "find",
+      "text": "Name up to ten companies that, between 11 October 2026 and 10 December 2026, announced a public plugin for their own product. Give the company and the announcement link.",
+      "rewritten": true
+    }
+  ]
+}

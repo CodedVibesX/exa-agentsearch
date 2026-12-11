@@ -1,0 +1,96 @@
+{
+  "note": "What the outside reviewer (Grok, another vendor) said about the first question set. It arrived after the first run had started, so the first set was left unchanged and a second set was added.",
+  "overall": "fix first",
+  "class_balance": "Counts are 8, 8, and 8. No label is simply illegal under your definitions, but those definitions overlap, so q12 and q22 could swap classes. Difficulty does not match the names. Quick is one hop, and q02, q04, q05, and q06 are slow enough to skip the web. q03 and q11 are the clean items. Every quick stem uses a freshness word (latest, current, most recent, newest, next), which can match a tool description that promises current information. Conditions mixes one real filter with likely empty hunts (q13, q15, q16). Find mixes a short news scan with open ended joins. Three conditions items and six find items open with Find, and no quick item does, so class and tool shaped wording move together. Level both before comparing tools by class. No question is about a private individual.",
+  "one_risk": "First is undefined if the model emits both search tools in one parallel step, and list position alone often decides the call. Log order inside the turn, swap which tool is listed first on every trial, and shuffle question order, because this file blocks all of one class together.",
+  "flags": [
+    {
+      "id": "q01",
+      "issue": "Latest stable is ambiguous because Node ships both a Current line and an LTS line. Both move slowly enough that a model often answers from memory and never calls a tool."
+    },
+    {
+      "id": "q02",
+      "issue": "A sitting chief executive is a slow public fact. Models name the Intel chief executive from memory and skip the web."
+    },
+    {
+      "id": "q04",
+      "issue": "The target range often sits still for months, so models recite it from memory and make no tool call."
+    },
+    {
+      "id": "q05",
+      "issue": "A once a year cup winner is often already in memory, and most recent is unclear if this year's final has not been played."
+    },
+    {
+      "id": "q06",
+      "issue": "The newest model name and its launch price stay in memory for months. Starting price is also ambiguous when the page shows a temporary discount."
+    },
+    {
+      "id": "q07",
+      "issue": "Two live answers exist, the AAA daily average and the weekly government retail series. The clash can produce a clarifying question and no tool call."
+    },
+    {
+      "id": "q08",
+      "issue": "NASA, SpaceX, and Roscosmos all fly crews, and a published date of TBD makes the question unanswerable. Either outcome can skip both search tools."
+    },
+    {
+      "id": "q09",
+      "issue": "National law on artificial intelligence oversight is undefined and collides with EU AI Act implementation. The 2026 window is also still open, and the set may be empty."
+    },
+    {
+      "id": "q10",
+      "issue": "Python web frameworks is an open set, and main breaking change is a judgment call. The second half of 2026 is still open."
+    },
+    {
+      "id": "q12",
+      "issue": "Based outside the United States can mean headquarters, incorporation, or listing venue. The label is defensible, but this is also a company list, so it fits find about as well as conditions."
+    },
+    {
+      "id": "q13",
+      "issue": "Opens with Find, which is tool shaped wording the quick class never uses. A 2026 Postgres exit followed by a return is rare enough to be empty, so the model may say none without searching."
+    },
+    {
+      "id": "q14",
+      "issue": "Hybrid retrieval and vector database echo a semantic search tool description and can pull that tool. The events are old, so models answer from memory, and the set of products is undefined."
+    },
+    {
+      "id": "q15",
+      "issue": "Opens with Find. Government guidance from 2026, outside the United States, on generative AI in ambulance care is specific enough that the set is likely empty."
+    },
+    {
+      "id": "q16",
+      "issue": "Opens with Find, and retrieval matches a retrieval tool description. Peer reviewed papers after June 2026 on legal text in a language other than English are scarce because of publication lag, and the language filter is often impossible to verify."
+    },
+    {
+      "id": "q17",
+      "issue": "Opens with Find. Demanding ten companies makes the item unanswerable if fewer exist, and founded since 2024 still includes an unfinished 2026."
+    },
+    {
+      "id": "q18",
+      "issue": "New York means the city or the state. Last six months drifts across runs, and developer tools has no sharp boundary."
+    },
+    {
+      "id": "q19",
+      "issue": "Opens with Find. No place and no cap, so it never ends. A usage priced API plus a live head of revenue operations posting is a two source join and often unanswerable on the open web, which invites a clarifying question or no tool call."
+    },
+    {
+      "id": "q20",
+      "issue": "No office in the United States is a negative the open web rarely proves. European can mean headquarters, customers, or founders."
+    },
+    {
+      "id": "q21",
+      "issue": "Opens with Find. The employee band names no source, and a 2026 case study about the company's own support team is a narrow join that may be empty."
+    },
+    {
+      "id": "q22",
+      "issue": "On 10 December, last quarter can mean July through September or October through now. Well known driverless truck firms are in memory, so a loose reading skips the web. The label is defensible, and it is the same shape as q12, which you called conditions."
+    },
+    {
+      "id": "q23",
+      "issue": "Opens with Find, has no cap and no country, and research assistant sits next to the word search."
+    },
+    {
+      "id": "q24",
+      "issue": "Opens with Find. The acronym MCP can route the agent to an MCP mounted tool ahead of built in web search. No cap, so the list never ends."
+    }
+  ]
+}
