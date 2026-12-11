@@ -46,9 +46,10 @@ const wantConditions = arg('conditions', '').split(',').filter(Boolean);
 const metaOnly = process.argv.includes('--meta-only');
 const BUILT_IN = ['WebSearch', 'WebFetch'];
 const MAX_WEB_CALLS_WITHOUT_SEARCH = 6;
+const PROJECT_WORK_ROOT = process.env.AGENTPICK_WORKROOT || (process.platform === 'win32' ? 'C:\\agentpick-work' : path.join(os.tmpdir(), 'agentpick-work'));
 
 /** @typedef {{ id: string, class: string, text: string }} Question */
-/** @typedef {{ id: string, label: string, server: string, wording: string | null, hosted?: boolean, url?: string }} Condition */
+/** @typedef {{ id: string, label: string, server: string, wording: string | null, hosted?: boolean, url?: string, projectFile?: string }} Condition */
 
 /** @type {{ questions: Question[] }} */
 const qFile = JSON.parse(fs.readFileSync(questionsFile, 'utf8'));
@@ -193,7 +194,13 @@ function killTree(pid) {
  */
 function runOnce(q, c, shownTools) {
   return new Promise((resolve) => {
-    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'agentpick-'));
+    // A condition with a project file gets that text as CLAUDE.md in its working folder, the way a customer
+    // instructs their own agent. Claude Code also reads instruction files in the folders above the working
+    // folder, so these runs use a work root outside the home folder to keep personal files out.
+    const root = c.projectFile ? PROJECT_WORK_ROOT : os.tmpdir();
+    fs.mkdirSync(root, { recursive: true });
+    const work = fs.mkdtempSync(path.join(root, 'agentpick-'));
+    if (c.projectFile) fs.copyFileSync(path.resolve(ROOT, c.projectFile), path.join(work, 'CLAUDE.md'));
     const mcpConfig = path.join(work, 'mcp.json');
     // A hosted condition talks to Exa's own hosted server, untouched. The key travels in the environment and is
     // named in the config only as a placeholder, so it is never written to disk.
@@ -205,7 +212,7 @@ function runOnce(q, c, shownTools) {
     const args = [
       '-p',
       '--model', model,
-      '--setting-sources', 'local',
+      '--setting-sources', c.projectFile ? 'project,local' : 'local',
       '--strict-mcp-config',
       '--mcp-config', mcpConfig,
       '--tools', toolset === 'default' ? 'default' : BUILT_IN.join(','),
@@ -425,7 +432,7 @@ async function main() {
   const metaPath = path.join(publicDir, 'meta.json');
   /** @type {any} */
   const earlier = fs.existsSync(metaPath) ? JSON.parse(fs.readFileSync(metaPath, 'utf8')) : null;
-  const nowConditions = conditions.map((c) => ({ ...c, toolsShown: shown[c.id], instructions: instructionsOf(c), serverVersion: c.hosted && hostedFacts[c.id] ? hostedFacts[c.id].version : officialServerVersion() }));
+  const nowConditions = conditions.map((c) => ({ ...c, toolsShown: shown[c.id], instructions: instructionsOf(c), projectLine: c.projectFile ? fs.readFileSync(path.resolve(ROOT, c.projectFile), 'utf8').trim() : '', serverVersion: c.hosted && hostedFacts[c.id] ? hostedFacts[c.id].version : officialServerVersion() }));
   const mergedConditions = !metaOnly && earlier && Array.isArray(earlier.conditions)
     ? [...earlier.conditions.filter((/** @type {any} */ e) => !nowConditions.some((n) => n.id === e.id)), ...nowConditions]
     : nowConditions;

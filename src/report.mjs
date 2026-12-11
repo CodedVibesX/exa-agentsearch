@@ -30,6 +30,34 @@ export function loadRuns(label) {
   return { records: [...latest.values()], meta };
 }
 
+/**
+ * The wordings as listed in conditions/conditions.json: their order and labels are the ones to show.
+ * @returns {{ id: string, label: string, hosted?: boolean }[]}
+ */
+function knownConditions() {
+  const file = path.join(ROOT, 'conditions', 'conditions.json');
+  if (!fs.existsSync(file)) return [];
+  return JSON.parse(fs.readFileSync(file, 'utf8')).conditions || [];
+}
+
+/**
+ * Puts the conditions of a run in the listed order and gives them the listed labels.
+ * @param {any[]} metaConditions @returns {any[]}
+ */
+function orderConditions(metaConditions) {
+  const known = knownConditions();
+  const rank = (/** @type {string} */ id) => {
+    const i = known.findIndex((k) => k.id === id);
+    return i < 0 ? 999 : i;
+  };
+  return [...metaConditions]
+    .sort((a, b) => rank(a.id) - rank(b.id))
+    .map((c) => {
+      const k = known.find((x) => x.id === c.id);
+      return k ? { ...c, label: k.label } : c;
+    });
+}
+
 const CLASS_LABELS = /** @type {Record<string, string>} */ ({ quick: 'Quick fact', conditions: 'Question with conditions', find: 'Find a list of companies' });
 
 /**
@@ -82,7 +110,7 @@ function toolSearchUse(valid) {
  */
 export function buildArm(label, runs, questionFile) {
   const valid = runs.records.filter((r) => r.valid);
-  const conditions = (runs.meta.conditions || []).map((/** @type {any} */ c) => ({ id: c.id, label: c.label }));
+  const conditions = orderConditions(runs.meta.conditions || []).map((/** @type {any} */ c) => ({ id: c.id, label: c.label }));
   const classes = Object.keys(questionFile.classes);
   return {
     label,
@@ -108,7 +136,7 @@ export function buildArm(label, runs, questionFile) {
           valid
             .filter((r) => r.questionId === q.id && r.condition === c.id)
             .sort((a, b) => a.repeat - b.repeat)
-            .map((r) => ({ search: r.firstSearchSide, web: r.firstWebSide, webKind: r.firstWebKind })),
+            .map((r) => ({ repeat: r.repeat, search: r.firstSearchSide, web: r.firstWebSide, webKind: r.firstWebKind })),
         ]),
       ),
     })),
@@ -124,7 +152,8 @@ export function buildArm(label, runs, questionFile) {
  */
 export function buildSummary(first, full, replication, questionFile, arms = []) {
   const valid = first.records.filter((r) => r.valid);
-  const conditions = (first.meta.conditions || []).map((/** @type {any} */ c) => ({ id: c.id, label: c.label, server: c.server, tools: c.toolsShown, instructions: c.instructions || '' }));
+  const conditions = orderConditions(first.meta.conditions || []).map((/** @type {any} */ c) => ({ id: c.id, label: c.label, server: c.server, hosted: Boolean(c.hosted), serverVersion: c.serverVersion || '', tools: c.toolsShown, instructions: c.instructions || '', projectLine: c.projectLine || '' }));
+  const questionsRun = new Set(valid.map((r) => r.questionId)).size;
   const classes = Object.keys(questionFile.classes);
   const sample = valid[0] || {};
 
@@ -145,9 +174,9 @@ export function buildSummary(first, full, replication, questionFile, arms = []) 
       builtInTools: first.meta.builtInTools || [],
       exaTools: conditions[0] ? conditions[0].tools.map((/** @type {any} */ t) => t.name) : [],
       login: first.meta.login || '',
-      questionCount: questionFile.questions.length,
+      questionCount: questionsRun || questionFile.questions.length,
       repeats: first.meta.repeats || 0,
-      runsPlanned: questionFile.questions.length * conditions.length * (first.meta.repeats || 0),
+      runsPlanned: (questionsRun || questionFile.questions.length) * conditions.length * (first.meta.repeats || 0),
       runsValid: valid.length,
       runsInvalid: first.records.length - valid.length,
     },
@@ -165,7 +194,7 @@ export function buildSummary(first, full, replication, questionFile, arms = []) 
           valid
             .filter((r) => r.questionId === q.id && r.condition === c.id)
             .sort((a, b) => a.repeat - b.repeat)
-            .map((r) => ({ search: r.firstSearchSide, web: r.firstWebSide, webKind: r.firstWebKind })),
+            .map((r) => ({ repeat: r.repeat, search: r.firstSearchSide, web: r.firstWebSide, webKind: r.firstWebKind })),
         ]),
       ),
     })),
@@ -224,15 +253,17 @@ export function buildSummary(first, full, replication, questionFile, arms = []) 
       }),
       sequences: fv
         .sort((a, b) => (a.questionId + a.condition).localeCompare(b.questionId + b.condition))
-        .map((r) => ({ questionId: r.questionId, class: r.questionClass, condition: r.condition, sequence: r.sequence })),
+        .map((r) => ({ questionId: r.questionId, class: r.questionClass, condition: r.condition, repeat: r.repeat, sequence: r.sequence })),
     };
   }
 
   if (replication) {
     const rv = replication.records.filter((r) => r.valid);
-    const rc = (replication.meta.conditions || []).map((/** @type {any} */ c) => ({ id: c.id, label: c.label }));
+    const rc = orderConditions(replication.meta.conditions || []).map((/** @type {any} */ c) => ({ id: c.id, label: c.label }));
     summary.replication = {
       model: replication.meta.model || '',
+      conditions: rc,
+      repeats: replication.meta.repeats || 0,
       runsValid: rv.length,
       runsInvalid: replication.records.length - rv.length,
       firstSearch: pickTables(rv, rc, classes, 'firstSearchSide'),
