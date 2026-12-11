@@ -154,6 +154,29 @@ async function hostedInfo(url) {
 /** @type {Record<string, { instructions: string, version: string }>} */
 const hostedFacts = {};
 
+/**
+ * Reads the name and description of every skill in a plugin folder: the two lines the agent is shown for each.
+ * @param {Condition} c @returns {{ name: string, description: string }[]}
+ */
+function skillsOf(c) {
+  if (!c.pluginDir) return [];
+  const dir = path.resolve(ROOT, c.pluginDir, 'skills');
+  if (!fs.existsSync(dir)) return [];
+  /** @type {{ name: string, description: string }[]} */
+  const out = [];
+  for (const name of fs.readdirSync(dir).sort()) {
+    const file = path.join(dir, name, 'SKILL.md');
+    if (!fs.existsSync(file)) continue;
+    const head = fs.readFileSync(file, 'utf8').split(/\r?\n---/)[0];
+    const pick = (/** @type {string} */ key) => {
+      const m = head.match(new RegExp('^' + key + ':\\s*(.*)$', 'm'));
+      return m ? m[1].trim().replace(/^"|"$/g, '') : '';
+    };
+    out.push({ name: pick('name') || name, description: pick('description') });
+  }
+  return out;
+}
+
 /** @param {Condition} c @returns {string} the standing server instructions of a wording, or an empty string */
 function instructionsOf(c) {
   if (c.hosted) return hostedFacts[c.id] ? hostedFacts[c.id].instructions : '';
@@ -210,7 +233,9 @@ function runOnce(q, c, shownTools) {
     fs.writeFileSync(mcpConfig, JSON.stringify({ mcpServers: { [c.server]: server } }));
     // A plugin condition also loads the skills of Exa's official Claude Code plugin from a local copy.
     // Its skills need the Skill tool and may hand work to helper agents, so those are switched on for it.
-    const extra = c.pluginDir ? ['Skill', 'Task', 'Agent'] : [];
+    // Helper agents are left off in the four tool set: switching them on makes Claude Code drop its direct
+    // page reader (WebFetch), which would make this condition differ from the others in more than its skills.
+    const extra = c.pluginDir ? (toolset === 'default' ? ['Skill', 'Task', 'Agent'] : ['Skill']) : [];
     const allowed = [...BUILT_IN, ...extra, ...shownTools.map((t) => 'mcp__' + c.server + '__' + t)];
     const args = [
       '-p',
@@ -218,7 +243,7 @@ function runOnce(q, c, shownTools) {
       '--setting-sources', c.projectFile ? 'project,local' : 'local',
       '--strict-mcp-config',
       '--mcp-config', mcpConfig,
-      '--tools', toolset === 'default' ? 'default' : [...BUILT_IN, ...(c.pluginDir ? ['Skill', 'Task'] : [])].join(','),
+      '--tools', toolset === 'default' ? 'default' : [...BUILT_IN, ...(c.pluginDir ? ['Skill'] : [])].join(','),
       '--allowed-tools', ...allowed,
       '--output-format', 'stream-json',
       '--verbose',
@@ -436,7 +461,7 @@ async function main() {
   const metaPath = path.join(publicDir, 'meta.json');
   /** @type {any} */
   const earlier = fs.existsSync(metaPath) ? JSON.parse(fs.readFileSync(metaPath, 'utf8')) : null;
-  const nowConditions = conditions.map((c) => ({ ...c, toolsShown: shown[c.id], instructions: instructionsOf(c), projectLine: c.projectFile ? fs.readFileSync(path.resolve(ROOT, c.projectFile), 'utf8').trim() : '', serverVersion: c.hosted && hostedFacts[c.id] ? hostedFacts[c.id].version : officialServerVersion() }));
+  const nowConditions = conditions.map((c) => ({ ...c, toolsShown: shown[c.id], instructions: instructionsOf(c), projectLine: c.projectFile ? fs.readFileSync(path.resolve(ROOT, c.projectFile), 'utf8').trim() : '', skills: skillsOf(c), serverVersion: c.hosted && hostedFacts[c.id] ? hostedFacts[c.id].version : officialServerVersion() }));
   const mergedConditions = !metaOnly && earlier && Array.isArray(earlier.conditions)
     ? [...earlier.conditions.filter((/** @type {any} */ e) => !nowConditions.some((n) => n.id === e.id)), ...nowConditions]
     : nowConditions;
