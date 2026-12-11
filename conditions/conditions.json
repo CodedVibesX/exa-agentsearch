@@ -38,6 +38,16 @@
       "projectFile": "conditions/project_line.md"
     },
     {
+      "id": "pluginfullline",
+      "label": "Official plugin as installed, plus the project line",
+      "server": "exa",
+      "wording": null,
+      "hosted": true,
+      "url": "https://mcp.exa.ai/mcp?client=agent-plugin",
+      "pluginDir": "vendor/exa-plugin",
+      "projectFile": "conditions/project_line.md"
+    },
+    {
       "id": "hosted",
       "label": "Hosted connector, search and page tools only",
       "server": "exa",

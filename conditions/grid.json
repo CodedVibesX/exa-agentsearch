@@ -45,6 +45,11 @@
     "arm": "deferred",
     "candidates": [
       [
+        "pluginfull",
+        "hostedfull",
+        "pluginfullline"
+      ],
+      [
         "hostedfull",
         "pluginfull",
         "hostedfullline"
