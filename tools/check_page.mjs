@@ -81,6 +81,7 @@ function fmt(v, how) {
   }
   if (how === 'pct') return Math.round(v * 100) + '%';
   if (how === 'int') return Math.round(v).toLocaleString('en-US');
+  if (how === 'utc') return String(v).slice(0, 16).replace('T', ' ');
   if (how === 'f1') return Number(v).toFixed(1);
   if (how === 'f2') return Number(v).toFixed(2);
   if (how === 'lc') return /^Exa\b/.test(String(v)) ? String(v) : String(v).charAt(0).toLowerCase() + String(v).slice(1);
@@ -102,13 +103,29 @@ const calc = {
   modelCount: () => new Set([data.meta.model, ...(data.arms || []).map((a) => a.model), data.replication ? data.replication.model : null, data.full ? data.full.model : null].filter(Boolean)).size,
   questionSets: () => new Set([data, ...(data.arms || [])].map((a) => (a.perQuestion || []).map((q) => q.text).join('\n'))).size,
   ourInstructions: () => data.conditions.filter((c) => c.instructions && !c.hosted).length,
-  shellSum: () => [data.meta, ...(data.arms || []), data.replication].filter(Boolean).reduce((n, a) => n + (a.shellBeforeSearch || 0), 0),
+  shellSum: (field) => [data.meta, ...(data.arms || []), data.replication].filter(Boolean).reduce((n, a) => n + ((a.shell || {})[field] || 0), 0),
   gridTexts: () => data.grid.texts.length,
   gridPlaces: () => data.grid.places.length,
   kindSum: (scope, cond, which, field) => part(scope).firstSearch.byConditionAndClass
     .filter((r) => r.condition === cond && (which === 'quick' ? r.class === 'quick' : r.class !== 'quick'))
     .reduce((n, r) => n + (r[field] || 0), 0),
 };
+
+// The quick fact sentence under "The one line": in every other arm that ran the last headline row and asks other
+// questions than the headline arm, more than half of the quick fact runs that searched went to Exa.
+const qkey = (scope) => ((scope === 'replication' ? data : part(scope)).perQuestion || []).map((q) => q.text).join('\n');
+function softEdgeHolds() {
+  const h = data.headline;
+  if (!h || h.rows.length < 2 || !data.classes.some((k) => k.id === 'quick')) return false;
+  const scope = h.scope || '';
+  const cond = h.rows[h.rows.length - 1].condition;
+  const others = ['', ...(data.arms || []).map((_, i) => 'arms.' + i), data.replication ? 'replication' : null].filter((s) => s != null && s !== scope);
+  const has = (s) => ((part(s) || {}).firstSearch || { byCondition: [] }).byCondition.some((r) => r.condition === cond);
+  // the page writes the arm lines only when at least one other arm ran the line
+  if (!others.some(has)) return false;
+  const arms = others.filter((s) => has(s) && qkey(s) !== qkey(scope));
+  return arms.length > 0 && arms.every((s) => calc.kindSum(s, cond, 'quick', 'exaAny') * 2 > calc.kindSum(s, cond, 'quick', 'decided'));
+}
 
 // Every list of wordings in the data, for the label and id checks.
 const condLists = [data.conditions, ...(data.arms || []).map((a) => a.conditions), (data.replication || {}).conditions || [], (data.full || {}).byCondition || [], (data.headline || {}).rows || []];
@@ -216,13 +233,17 @@ try {
         })(),
         // The mark for both at once, in every place it is drawn.
         bothMarks: [...new Set([...document.querySelectorAll('.tile.both, .b-both')].map((e) => getComputedStyle(e).backgroundImage))],
-        nowrapBad: [...document.querySelectorAll('[data-path$="serverVersion"], [data-path$="runDate"], [data-path$="claudeCodeVersion"]')].filter((e) => getComputedStyle(e).whiteSpace !== 'nowrap').length,
+        nowrapBad: [...document.querySelectorAll('[data-path$="serverVersion"], [data-path$="firstRunAt"], [data-path$="lastRunAt"], [data-path$="claudeCodeVersion"]')].filter((e) => getComputedStyle(e).whiteSpace !== 'nowrap').length,
         copyPos: [...document.querySelectorAll('button.copy')].map((b) => { const r = b.getBoundingClientRect(); const w = b.closest('.brow').getBoundingClientRect(); return [Math.round(r.right - w.right), Math.round(w.bottom - r.bottom)]; }),
         armDiffs: [...document.querySelectorAll('details.arm .diff')].length,
         mainArmWords: /Main arm/.test(document.body.textContent),
         sectionHeights: [...document.querySelectorAll('main > section')].map((s) => (s.id || s.getAttribute('aria-labelledby')) + ':' + Math.round(s.getBoundingClientRect().height)),
         // Round four.
         why: (() => { const w = document.getElementById('why'); if (!w) return null; const r = w.getBoundingClientRect(); const s = document.getElementById('strip').getBoundingClientRect(); const a = document.getElementById('armname'); return { text: w.textContent.trim(), afterStrip: r.top >= s.bottom - 1, beforeArm: !!(w.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING) }; })(),
+        also: (() => { const a = document.getElementById('also'); return a ? [...a.querySelectorAll('.arow')].map((e) => e.textContent.trim()) : null; })(),
+        softEdge: (() => { const e = document.getElementById('softedge'); return e ? e.textContent.trim() : null; })(),
+        agentText: (document.getElementById('agenttool') || {}).textContent || '',
+        testedText: (document.getElementById('tested') || {}).textContent || '',
         fullHeight: Math.round(document.getElementById('full').getBoundingClientRect().height),
         headings: [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].map((h) => ({ level: Number(h.tagName[1]), text: h.textContent.trim().slice(0, 50) })),
         todo: [...document.querySelectorAll('#todo .todo li')].map((e) => e.textContent.trim()),
@@ -395,7 +416,7 @@ try {
     // Round four. The reason under the hero strips, built from headline.why.
     const why = data.headline && data.headline.why;
     if (why && why.runs > 0) {
-      const want = 'Why so few without the line: in this tool set the agent sees only the names of the web tools until it loads one. With the connector as installed, its first request was for its own search alone, by name, in ' + fmt(why.builtInAloneByName) + ' of ' + fmt(why.runs) + ' runs.';
+      const want = 'Why so few without the line: in this tool set the agent sees only the names of the web tools until it loads one. In the runs of the rows above that have no line, its first request was for its own search alone, by name, in ' + fmt(why.builtInAloneByName) + ' of ' + fmt(why.runs) + '.';
       if (!facts.why) problems.push(name + ': the data has headline.why and the hero gives no reason');
       else {
         if (facts.why.text !== want) problems.push(name + ': the reason line reads "' + facts.why.text + '"');
@@ -429,10 +450,11 @@ try {
     if (facts.skipHref !== '#line') problems.push(name + ': the skip link goes to ' + facts.skipHref + ', not to the one line');
     // "What I would do with this at Exa": exactly the four items and the muted line.
     const TODO = [
-      'Put the one line into the install docs and the plugin\'s README, as a setup step that the customer takes. It is their own instruction and one paste. On the kinds of question it names, every run that searched went to Exa, and quick facts stayed with the built in search.',
-      'Watch the number Exa can see from its side: calls for each connected workspace, week by week. A workspace that connected and stays near zero is the gap this test shows from the inside.',
-      'Send those quiet workspaces the line, and compare their calls before and after. A list, a message and a count: a small go to market system.',
-      'Use this rig as the lab check. It shows why the number is low, and it tests a change to the docs or to the server\'s text before it ships. Read any server text against the directory policy first.',
+      'Put the one line into the install docs and the plugin\'s README, as a setup step that the customer takes. It is their own instruction and one paste. On the kinds of question it names, every run that searched went to Exa. Quick facts are its soft edge: short ones nearly all stayed with the built in search, and most of the longer ones in the second question set went to Exa too.',
+      'Find the workspaces that connected and whose calls stay low. Exa can see that from its side. I cannot.',
+      'Send the line to half of them, picked at random, and compare the two halves after two weeks. Quiet workspaces drift up by themselves, so a count before and after would flatter the line.',
+      'Use this rig as the lab check before a change to the docs or to the server\'s text ships, with the research agent tool allowed to run: that bill is Exa\'s to pay, not mine. Read any server text against the directory policy first.',
+      'Found on the way: the README of Exa\'s server repository lists the research agent tool as optional, and the hosted server lists it by default to a client with a key. One of the two is out of date.',
     ];
     if (facts.todo.join('|') !== TODO.join('|')) problems.push(name + ': the items of what I would do differ from the brief');
     if (facts.todoNote.trim() !== 'I have not seen Exa\'s usage data. This is what these counts point to.') problems.push(name + ': the muted last line of what I would do is missing');
@@ -450,7 +472,8 @@ try {
       const want = 'Second model: ' + rp.model + ', ' + fmt(rp.runsValid) + ' valid ' + (rp.runsValid === 1 ? 'run' : 'runs') + ', ' + fmt((rp.conditions || []).length) + ' ' + ((rp.conditions || []).length === 1 ? 'wording' : 'wordings') + ', ' + fmt(rp.repeats) + ' ' + (rp.repeats === 1 ? 'repeat' : 'repeats') + '.';
       if (facts.repSize !== want) problems.push(name + ': the second model size line reads "' + facts.repSize + '", expected "' + want + '"');
     }
-    const AG = '"As installed" means the hosted server lists its own default tools, which include a research agent tool. The agent sees it. This test does not let it run, because one call starts a billable research run, and it counts a call to it as a call to Exa.';
+    const AL = data.meta.totalAgentRunListed;
+    const AG = 'Exa\'s hosted server lists four tools to a client that sends a key or signs in: search, page reader and two research agent tools. To a client with no key it lists the first two. The plugin\'s address asks for a sign in, so the plugin always gets all four. The research agent tool was listed in ' + fmt(AL) + ' ' + (AL === 1 ? 'run' : 'runs') + '. The agent sees it and may not run it here, because one call starts a billable research run, and a call to it counts as a call to Exa.';
     if (!facts.agentTool.startsWith(AG)) problems.push(name + ': what was tested lacks the sentence on the research agent tool');
     const ar = data.meta.totalAgentRunFirst;
     if (ar != null) {
@@ -464,10 +487,30 @@ try {
     }
     // Limits: the tool set of whole sessions and the second model, and the shell when it was used.
     if (!facts.limitsText.includes('Whole sessions and the second model ran with the four web tools in view only.')) problems.push(name + ': limits lack the line on the tool set of whole sessions and the second model');
-    const shells = calc.shellSum();
-    const shellWant = 'The default tool set has a shell, which can reach the web. Its commands are not recorded. The agent used it before its first search turn in ' + fmt(shells) + ' ' + (shells === 1 ? 'run' : 'runs') + '.';
+    const sh = (f) => calc.shellSum(f);
+    const shells = sh('runs');
+    const fate = sh('returned') === 0 && sh('errors') === sh('calls') ? 'every one came back as an error, so none ran'
+      : sh('returned') === 0 ? fmt(sh('errors')) + ' came back as an error and the rest had no answer before the run was stopped, so none ran'
+        : fmt(sh('returned')) + ' ran and ' + fmt(sh('errors')) + ' came back as an error';
+    const shellWant = 'The default tool set has a shell, which can reach the web. The agent tried a shell command before its first search turn in ' + fmt(shells) + ' ' + (shells === 1 ? 'run' : 'runs') + ', ' + fmt(sh('calls')) + ' ' + (sh('calls') === 1 ? 'command' : 'commands') + ' in all: ' + fate + '. The commands themselves are not recorded.';
     if (shells > 0 && !facts.limitsText.includes(shellWant)) problems.push(name + ': limits do not say "' + shellWant + '"');
     if (!(shells > 0) && facts.limitsText.some((t) => t.startsWith('The default tool set has a shell'))) problems.push(name + ': limits name a shell the data never used');
+    // Round five: static limits, the models line, the run times, the also rows, the quick fact sentence, old words.
+    for (const t of [
+      'The rows named "tool list served without a key" were run with a key and a filter that gives that same list, word for word. No run was made without a key.',
+      'Claude Code shows a project file to the agent under its own note that it must be followed, and a connector\'s instructions under a plain heading. What the place of a text does here includes that framing.',
+    ]) if (!facts.limitsText.includes(t)) problems.push(name + ': limits lack "' + t.slice(0, 60) + '"');
+    if (!facts.limitsText.some((t) => t.endsWith('One evening of runs.'))) problems.push(name + ': the models line does not end with "One evening of runs."');
+    if (data.meta.firstRunAt && !facts.testedText.includes('Runs made between ' + fmt(data.meta.firstRunAt, 'utc') + ' and ' + fmt(data.meta.lastRunAt, 'utc') + ' UTC.')) problems.push(name + ': what was tested does not give the run times in UTC');
+    if (data.meta.runDate && facts.testedText.includes('Run on ')) problems.push(name + ': the local run date is still shown');
+    const alsoWant = ((data.headline || {}).also || []).map((r) => r.label + ', not drawn here: ' + fmt(r.exaAny) + ' of ' + fmt(r.decided) + '.');
+    if (alsoWant.length ? JSON.stringify(facts.also) !== JSON.stringify(alsoWant) : facts.also !== null) problems.push(name + ': the also line shows ' + JSON.stringify(facts.also) + ', data says ' + JSON.stringify(alsoWant));
+    const SOFT = 'Quick facts are the soft edge of the line: in the second question set, where an outside reviewer rewrote them into longer questions, most of them went to Exa too.';
+    const softWant = softEdgeHolds();
+    if (softWant && facts.softEdge !== SOFT) problems.push(name + ': the quick fact sentence is missing or reads "' + facts.softEdge + '"');
+    if (!softWant && facts.softEdge !== null) problems.push(name + ': the quick fact sentence is shown and the data does not carry it');
+    if (/search and page tools only/.test(facts.fullText) && !labelIdPairs.some(([l]) => /search and page tools only/.test(l))) problems.push(name + ': the page says "search and page tools only" on its own');
+    for (const bad of ['With the connector as installed', '"As installed" means']) if (facts.fullText.includes(bad)) problems.push(name + ': the page still says "' + bad + '"');
 
     problems.push(...errs.map((e) => name + ': ' + e));
     console.log(name + ' ' + width + 'x' + height + ': ' + checked + ' values compared, ' + tileSets + ' tile sets matched to tables, ' + barParts + ' bar parts, ' + facts.copies.length + ' copy buttons, hero ' + facts.heroConds.join('/') + ' at ' + rects.map(([t, b]) => t + '..' + b).join(' ') + 'px, height ' + facts.height + 'px, overflow ' + facts.overflow + 'px, errors ' + errs.length);

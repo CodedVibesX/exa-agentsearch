@@ -348,3 +348,11 @@ h3.kindh { font-size: 16px; margin: 24px 0 8px; }
   #fullbody details.fold > summary { padding: 10px 0; min-height: 44px; }
 }
 .tested .payload { margin: 0 0 10px; max-width: 72ch; }
+/* Round five: rows said next to the strips, each on its own line; time stamps do not wrap. */
+.also { margin-top: 4px; color: var(--muted); }
+.also .arow { display: block; }
+[data-path$="firstRunAt"], [data-path$="lastRunAt"] { white-space: nowrap; }
+@media (max-width: 759px) {
+  #nextto .note { font-size: 14px; line-height: 1.4; }
+  table.mix tr { padding: 2px 0; }
+}

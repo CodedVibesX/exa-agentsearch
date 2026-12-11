@@ -1,7 +1,7 @@
 {
   "from": "2026-12-11T02:25:00.000Z",
   "to": "2026-12-11T03:05:54.000Z",
-  "note": "The Exa account of this test ran out of credits. From 02:25:09 UTC on 2026-12-11 (21:25 local time on the run date) Exa refused every call with a payment error (HTTP 402), until credits were added at about 03:05 UTC. Every run that ended inside this window was removed, whatever it did, and run again afterwards. See METHOD.md.",
+  "note": "The Exa account of this test ran out of credits. From 02:25:00 UTC on 2026-12-11 (21:25 local time on the run date) Exa refused every call with a payment error (HTTP 402), until credits were added at about 03:05 UTC. Every run that ended inside this window was removed, whatever it did, and run again afterwards. See METHOD.md.",
   "removedAndRunAgain": {
     "setb": 18,
     "deferred": 259,

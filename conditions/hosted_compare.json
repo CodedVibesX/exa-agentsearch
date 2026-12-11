@@ -1,0 +1,147 @@
+{
+  "readAt": "2026-12-11T04:14:56.529Z",
+  "note": "What the hosted server shows an agent, by the way it is reached. A fingerprint covers the whole text of the instructions, or a whole tool with its description and input schema. Equal fingerprints mean equal text.",
+  "answers": [
+    {
+      "id": "nokey",
+      "what": "The bare address with no key and no sign in",
+      "status": 200,
+      "version": "3.7.0",
+      "instructionsChars": 500,
+      "instructionsPrint": "2019242b2474",
+      "tools": [
+        {
+          "name": "web_search_exa",
+          "descriptionChars": 566,
+          "print": "b09e1084e2f7"
+        },
+        {
+          "name": "web_fetch_exa",
+          "descriptionChars": 337,
+          "print": "08ebb8814b3b"
+        }
+      ]
+    },
+    {
+      "id": "key",
+      "what": "The bare address with a key (conditions hostedfull, hostedfullline)",
+      "status": 200,
+      "version": "3.7.0",
+      "instructionsChars": 500,
+      "instructionsPrint": "2019242b2474",
+      "tools": [
+        {
+          "name": "web_search_exa",
+          "descriptionChars": 566,
+          "print": "b09e1084e2f7"
+        },
+        {
+          "name": "web_fetch_exa",
+          "descriptionChars": 337,
+          "print": "08ebb8814b3b"
+        },
+        {
+          "name": "agent_run",
+          "descriptionChars": 616,
+          "print": "826262458bb3"
+        },
+        {
+          "name": "agent_run_status",
+          "descriptionChars": 225,
+          "print": "74cc18505963"
+        }
+      ]
+    },
+    {
+      "id": "keytwo",
+      "what": "With a key, tool list cut to search and page reader (conditions hosted, plugin, hostedline)",
+      "status": 200,
+      "version": "3.7.0",
+      "instructionsChars": 500,
+      "instructionsPrint": "2019242b2474",
+      "tools": [
+        {
+          "name": "web_search_exa",
+          "descriptionChars": 566,
+          "print": "b09e1084e2f7"
+        },
+        {
+          "name": "web_fetch_exa",
+          "descriptionChars": 337,
+          "print": "08ebb8814b3b"
+        }
+      ]
+    },
+    {
+      "id": "pluginused",
+      "what": "The plugin address this test used, with a key (conditions pluginfull, pluginfullline)",
+      "status": 200,
+      "version": "3.7.0",
+      "instructionsChars": 500,
+      "instructionsPrint": "2019242b2474",
+      "tools": [
+        {
+          "name": "web_search_exa",
+          "descriptionChars": 566,
+          "print": "b09e1084e2f7"
+        },
+        {
+          "name": "web_fetch_exa",
+          "descriptionChars": 337,
+          "print": "08ebb8814b3b"
+        },
+        {
+          "name": "agent_run",
+          "descriptionChars": 616,
+          "print": "826262458bb3"
+        },
+        {
+          "name": "agent_run_status",
+          "descriptionChars": 225,
+          "print": "74cc18505963"
+        }
+      ]
+    },
+    {
+      "id": "pluginclaude",
+      "what": "The address in the plugin's Claude Code manifest, with a key",
+      "status": 200,
+      "version": "3.7.0",
+      "instructionsChars": 500,
+      "instructionsPrint": "2019242b2474",
+      "tools": [
+        {
+          "name": "web_search_exa",
+          "descriptionChars": 566,
+          "print": "b09e1084e2f7"
+        },
+        {
+          "name": "web_fetch_exa",
+          "descriptionChars": 337,
+          "print": "08ebb8814b3b"
+        },
+        {
+          "name": "agent_run",
+          "descriptionChars": 616,
+          "print": "826262458bb3"
+        },
+        {
+          "name": "agent_run_status",
+          "descriptionChars": 225,
+          "print": "74cc18505963"
+        }
+      ]
+    },
+    {
+      "id": "pluginnokey",
+      "what": "The address in the plugin's Claude Code manifest, with no key and no sign in",
+      "status": 401,
+      "asksForSignIn": true
+    }
+  ],
+  "same": {
+    "noKeyAndTheTwoToolListOfThisTest": true,
+    "keyAndThePluginAddressThisTestUsed": true,
+    "thePluginAddressThisTestUsedAndTheOneInTheClaudeCodeManifest": true
+  }
+}

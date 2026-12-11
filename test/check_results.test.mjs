@@ -64,9 +64,9 @@ test('check-results fails when a published file was edited by hand', () => {
 test('check-results fails when a number in the README block was edited by hand, or the block is gone', () => {
   const readme = fs.readFileSync(path.join(dir, 'README.md'), 'utf8');
   assert.match(readme, /<!-- results:start -->\n\*\*[^\n]*\*\*\n\n!\[[^\]]*\]\(docs\/card\.png\)\n\n/);
-  assert.match(readme, /<!-- counts:start -->\n\d+ runs on /);
+  assert.match(readme, /<!-- counts:start -->\n\d+ runs between /);
   // the bold first line, the count of runs, a table cell, and a count in a later line
-  const edits = [/(\*\*Runs in which[^*]*: )(\d+)( of \d+)/, /(<!-- counts:start -->\n)(\d+)( runs on )/, /(\| )(\d+)( of \d+, \d+ alone \|)/, /(<!-- counts:start -->[\s\S]*?a median of )(\d+)( characters)/];
+  const edits = [/(\*\*Runs in which[^*]*: )(\d+)( of \d+)/, /(<!-- counts:start -->\n)(\d+)( runs between )/, /(\| )(\d+)( of \d+, \d+ alone \|)/, /(<!-- counts:start -->[\s\S]*?a median of )(\d+)( characters)/];
   for (const digit of edits) {
     assert.match(readme, digit);
     const restore = edit('README.md', (s) => s.replace(digit, (_m, a, k, c) => a + (Number(k) + 1) + c));

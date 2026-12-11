@@ -43,6 +43,9 @@
   },
   "headline": {
     "arm": "deferred",
+    "also": [
+      "hosted"
+    ],
     "candidates": [
       [
         "pluginfull",

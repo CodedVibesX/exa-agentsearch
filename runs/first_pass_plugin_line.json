@@ -1,0 +1,92 @@
+{
+  "reason": "While this condition ran for the first time, the scratch folder of the test was deleted by hand. Nine sessions were using it at that moment, and two more had to start a second time. The whole first pass was discarded, whatever it had shown, and the condition was run again. These are the counts of the discarded pass, kept so that the choice can be checked.",
+  "condition": "pluginfullline",
+  "discardedAt": "2026-12-11T04:24:57.203Z",
+  "arms": {
+    "deferred": {
+      "runs": 72,
+      "secondAttempts": 0,
+      "searched": 72,
+      "exaInFirstSearchTurn": 48,
+      "exaAlone": 48,
+      "namedKinds": {
+        "searched": 48,
+        "exa": 48
+      },
+      "quickFacts": {
+        "searched": 24,
+        "exa": 0
+      },
+      "firstRunAt": "2026-12-11T04:14:26.980Z",
+      "lastRunAt": "2026-12-11T04:15:50.669Z"
+    },
+    "main": {
+      "runs": 72,
+      "secondAttempts": 0,
+      "searched": 72,
+      "exaInFirstSearchTurn": 48,
+      "exaAlone": 48,
+      "namedKinds": {
+        "searched": 48,
+        "exa": 48
+      },
+      "quickFacts": {
+        "searched": 24,
+        "exa": 0
+      },
+      "firstRunAt": "2026-12-11T04:16:03.129Z",
+      "lastRunAt": "2026-12-11T04:17:18.739Z"
+    },
+    "deferredb": {
+      "runs": 72,
+      "secondAttempts": 2,
+      "searched": 70,
+      "exaInFirstSearchTurn": 61,
+      "exaAlone": 61,
+      "namedKinds": {
+        "searched": 46,
+        "exa": 46
+      },
+      "quickFacts": {
+        "searched": 24,
+        "exa": 15
+      },
+      "firstRunAt": "2026-12-11T04:17:29.409Z",
+      "lastRunAt": "2026-12-11T04:18:52.446Z"
+    },
+    "setb": {
+      "runs": 72,
+      "secondAttempts": 0,
+      "searched": 70,
+      "exaInFirstSearchTurn": 60,
+      "exaAlone": 60,
+      "namedKinds": {
+        "searched": 46,
+        "exa": 46
+      },
+      "quickFacts": {
+        "searched": 24,
+        "exa": 14
+      },
+      "firstRunAt": "2026-12-11T04:19:01.069Z",
+      "lastRunAt": "2026-12-11T04:19:45.377Z"
+    },
+    "opus": {
+      "runs": 48,
+      "secondAttempts": 0,
+      "searched": 47,
+      "exaInFirstSearchTurn": 32,
+      "exaAlone": 32,
+      "namedKinds": {
+        "searched": 32,
+        "exa": 32
+      },
+      "quickFacts": {
+        "searched": 15,
+        "exa": 0
+      },
+      "firstRunAt": "2026-12-11T04:19:53.505Z",
+      "lastRunAt": "2026-12-11T04:20:26.198Z"
+    }
+  }
+}

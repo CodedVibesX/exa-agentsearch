@@ -74,7 +74,7 @@ const lines = rows.map((r, i) => {
 
 // The reason, when the data has it: what the agent asked the tool search step for first.
 const w = data.headline.why;
-const why = w && w.runs > 0 ? 'The agent sees tool names only: it asked for its own search by name in ' + esc(num(w.builtInAloneByName)) + ' of ' + esc(num(w.runs)) + ' runs.' : '';
+const why = w && w.runs > 0 ? 'The agent sees tool names only. In the rows without the line it asked for its own search by name in ' + esc(num(w.builtInAloneByName)) + ' of ' + esc(num(w.runs)) + ' runs.' : '';
 
 const KEY = [['exa', 'Exa alone'], ['both', 'Both at once'], ['builtin', 'Built in alone'], ['none', 'No search call'], ['missing', 'No valid run yet']];
 const legend = KEY.filter(([s]) => used.has(s)).map(([s, t]) => '<span class="key"><i class="t ' + s + '"></i>' + t + '</span>').join('');

@@ -34,6 +34,7 @@ function fmt(v, how) {
   }
   if (how === 'pct') return Math.round(v * 100) + '%';
   if (how === 'int') return Math.round(v).toLocaleString('en-US');
+  if (how === 'utc') return String(v).slice(0, 16).replace('T', ' ');
   if (how === 'f1') return Number(v).toFixed(1);
   if (how === 'f2') return Number(v).toFixed(2);
   if (how === 'lc') return /^Exa\b/.test(String(v)) ? String(v) : String(v).charAt(0).toLowerCase() + String(v).slice(1);
@@ -187,9 +188,9 @@ function ourInstructions() {
   return D.conditions.filter((c) => c.instructions && !c.hosted).length;
 }
 
-/** Runs, over every arm, in which the agent called a shell before its first search turn. */
-function shellSum() {
-  return [D.meta, ...(D.arms || []), D.replication].filter(Boolean).reduce((n, a) => n + (a.shellBeforeSearch || 0), 0);
+/** Shell commands tried before the first search turn, summed over every arm: field is runs, calls, errors or returned. */
+function shellSum(field) {
+  return [D.meta, ...(D.arms || []), D.replication].filter(Boolean).reduce((n, a) => n + ((a.shell || {})[field] || 0), 0);
 }
 
 /** The limits that come from the data: the outage window, and the counts typed in words. */
@@ -205,14 +206,22 @@ function renderLimits() {
     if (m.totalInvalid > 0) li.append(' ', N('meta.totalInvalid', m.totalInvalid), ' ', plural(m.totalInvalid, 'run is', 'runs are'), ' dropped for other reasons named in the method note.');
   }
   const sh = document.getElementById('limit-shell');
-  const shells = shellSum();
+  const shells = shellSum('runs');
   if (sh && shells > 0) {
     sh.hidden = false;
-    sh.append('The default tool set has a shell, which can reach the web. Its commands are not recorded. The agent used it before its first search turn in ', C('shellSum', [], shells), ' ', plural(shells, 'run', 'runs'), '.');
+    const calls = shellSum('calls');
+    const errors = shellSum('errors');
+    const ran = shellSum('returned');
+    const S = (f, v) => C('shellSum', [f], v);
+    const fate = ran === 0 && errors === calls ? ['every one came back as an error, so none ran']
+      : ran === 0 ? [S('errors', errors), ' came back as an error and the rest had no answer before the run was stopped, so none ran']
+        : [S('returned', ran), ' ran and ', S('errors', errors), ' came back as an error'];
+    sh.append('The default tool set has a shell, which can reach the web. The agent tried a shell command before its first search turn in ', S('runs', shells), ' ', plural(shells, 'run', 'runs'), ', ',
+      S('calls', calls), ' ', plural(calls, 'command', 'commands'), ' in all: ', ...fate, '. The commands themselves are not recorded.');
   } else if (sh) sh.remove();
   const mk = document.getElementById('limit-models');
   const n = modelCount();
-  mk.append('One client, Claude Code. One model maker (', C('modelCount', [], n, 'word'), ' Claude ', plural(n, 'model', 'models'), '). One day of runs.');
+  mk.append('One client, Claude Code. One model maker (', C('modelCount', [], n, 'word'), ' Claude ', plural(n, 'model', 'models'), '). One evening of runs.');
   const qs = document.getElementById('limit-sets');
   const k = questionSets();
   if (k > 1) qs.append('There are ', C('questionSets', [], k, 'word'), ' question sets. The author\'s agent wrote the first. A reviewer from another vendor criticized it and rewrote it as the second. Both were fixed before their runs.');
@@ -237,7 +246,12 @@ function renderHero() {
   const last = rows[rows.length - 1];
   const lastP = 'headline.rows.' + (rows.length - 1);
   const pair = (a, b) => first.condition === a && last.condition === b;
-  if (rows.length > 1 && (pair('hosted', 'hostedline') || pair('hostedfull', 'hostedfullline')) && first.decided > 0 && last.decided > 0) {
+  if (rows.length > 1 && pair('pluginfull', 'pluginfullline') && first.decided > 0 && last.decided > 0) {
+    // the rows the report leads with: Exa's docs install Exa in Claude Code through the plugin
+    lede.append('With Exa\'s official plugin installed in Claude Code, the agent called Exa in its first search turn in ',
+      N('headline.rows.0.exaAny', first.exaAny), ' of ', N('headline.rows.0.decided', first.decided), ' runs that searched. With one line added to the project\'s CLAUDE.md: ',
+      N(lastP + '.exaAny', last.exaAny), ' of ', N(lastP + '.decided', last.decided), '.');
+  } else if (rows.length > 1 && (pair('hosted', 'hostedline') || pair('hostedfull', 'hostedfullline')) && first.decided > 0 && last.decided > 0) {
     // the plain sentence for the rows the published report leads with
     lede.append('With Exa\'s hosted connector installed in Claude Code, the agent called Exa in its first search turn in ',
       N('headline.rows.0.exaAny', first.exaAny), ' of ', N('headline.rows.0.decided', first.decided), ' runs that searched. With one line added to the project\'s CLAUDE.md: ',
@@ -294,9 +308,18 @@ function renderHero() {
   // The reason, right under the strips: what the agent asked the tool search step for first.
   const why = document.getElementById('why');
   if (h.why && h.why.runs > 0) {
-    why.append('Why so few without the line: in this tool set the agent sees only the names of the web tools until it loads one. With the connector as installed, its first request was for its own search alone, by name, in ',
-      N('headline.why.builtInAloneByName', h.why.builtInAloneByName), ' of ', N('headline.why.runs', h.why.runs), ' runs.');
+    why.append('Why so few without the line: in this tool set the agent sees only the names of the web tools until it loads one. In the runs of the rows above that have no line, its first request was for its own search alone, by name, in ',
+      N('headline.why.builtInAloneByName', h.why.builtInAloneByName), ' of ', N('headline.why.runs', h.why.runs), '.');
   } else why.remove();
+  // Rows said next to the strips and not drawn.
+  const also = document.getElementById('also');
+  const al = h.also || [];
+  if (al.length) {
+    al.forEach((r, i) => {
+      const q = 'headline.also.' + i;
+      also.append(el('span', { class: 'arow' }, N(q + '.label', r.label), ', not drawn here: ', N(q + '.exaAny', r.exaAny), ' of ', N(q + '.decided', r.decided), '.'));
+    });
+  } else also.remove();
   document.getElementById('armname').append(N('headline.title', h.title), '.');
 }
 
@@ -326,6 +349,16 @@ function copyBlock(label, owner, textPath, text) {
   const p = el('pre', { class: 'desc line' }, N(textPath, text));
   const tag = el('span', { class: 'tagline' }, 'Text: ', el('span', { class: 'own ' + owner }, owner === 'exa' ? 'Exa\'s own text' : 'written for this test'));
   return [el('div', { class: 'brow' }, el('div', { class: 'bt' }, el('span', { class: 'bl' }, label), tag), copyButton(p, label.textContent || label, textPath)), p];
+}
+
+/**
+ * True when, in every other arm that ran the line and asks a different question set than the headline arm,
+ * more than half of the quick fact runs that searched went to Exa (and there is at least one such arm).
+ */
+function softEdge(scope, cond, others) {
+  const own = questionKey(scope);
+  const arms = others.filter((s) => rowOf(s, cond) && questionKey(s) !== own);
+  return arms.length > 0 && arms.every((s) => kindSum(s, cond, 'quick', 'exaAny') * 2 > kindSum(s, cond, 'quick', 'decided'));
 }
 
 /** Sum of a field over the kinds of question of one wording in one arm: every kind but quick facts, or quick facts alone. */
@@ -370,7 +403,11 @@ function renderLine() {
     list.append(el('li', {}, titleOf(s), ': named kinds ', named, ' of the runs that searched', quick, '.'));
   }
   if (list.children.length) {
-    sec.append(el('p', { class: 'note' }, 'The same wording in the other arms: runs in which Exa was called in the first search turn, of the runs that searched. Named kinds are the kinds the line names: every kind but quick facts.'), list);
+    const note = el('p', { class: 'note' }, 'The same wording in the other arms: runs in which Exa was called in the first search turn, of the runs that searched. Named kinds are the kinds the line names: every kind but quick facts.');
+    if (hasQuick && softEdge(scope, lineCond, others)) {
+      note.append(' ', el('span', { id: 'softedge' }, 'Quick facts are the soft edge of the line: in the second question set, where an outside reviewer rewrote them into longer questions, most of them went to Exa too.'));
+    }
+    sec.append(note, list);
   }
 }
 
@@ -487,13 +524,13 @@ function toolSearchText(scope) {
     installedText(scope));
 }
 
-/** The same count for the connector as installed, where no text of this test is in play. */
+/** The same count pooled over every form of the connector with no text of this test. */
 function installedText(scope) {
-  const t = part(scope).toolSearchInstalled;
+  const t = part(scope).toolSearchNoText;
   if (!t || !t.withToolSearch) return null;
-  const p = pre(scope) + 'toolSearchInstalled';
+  const p = pre(scope) + 'toolSearchNoText';
   const fr = t.firstRequest || {};
-  return [' With the connector as installed: a built in tool alone in ', N(p + '.firstRequest.builtInByName', fr.builtInByName), ' of ', N(p + '.withToolSearch', t.withToolSearch), '.'];
+  return [' Pooled over every form of the connector with no text of this test: a built in tool alone in ', N(p + '.firstRequest.builtInByName', fr.builtInByName), ' of ', N(p + '.withToolSearch', t.withToolSearch), '.'];
 }
 
 function renderNextTo() {
@@ -724,7 +761,7 @@ function renderTested() {
   const vers = seen.flatMap((x, k) => (k ? [', ', N('conditions.' + x.i + '.serverVersion', x.v)] : [N('conditions.' + x.i + '.serverVersion', x.v)]));
   box.append(
     el('p', {}, el('span', { class: 'k' }, 'Agent: '), 'Claude Code ', N('meta.claudeCodeVersion', m.claudeCodeVersion), ', model ', el('code', {}, N('meta.model', m.model)),
-      D.replication ? [', and ', el('code', {}, N('replication.model', D.replication.model)), ' as a second model'] : null, '. ', N('meta.login', m.login), '. Run on ', N('meta.runDate', m.runDate), '.'),
+      D.replication ? [', and ', el('code', {}, N('replication.model', D.replication.model)), ' as a second model'] : null, '. ', N('meta.login', m.login), '. Runs made between ', N('meta.firstRunAt', m.firstRunAt, 'utc'), ' and ', N('meta.lastRunAt', m.lastRunAt, 'utc'), ' UTC.'),
     el('p', {}, el('span', { class: 'k' }, 'Built in tools: '), joinCodes(m.builtInTools, 'meta.builtInTools'), '. They are never changed.'),
     el('p', {}, el('span', { class: 'k' }, 'Exa side: '), el('code', {}, N('meta.exaMcpServer', m.exaMcpServer)), ' installed from its package, tools ', joinCodes(m.exaTools, 'meta.exaTools'), '.',
       seen.length ? [' The hosted wordings use Exa\'s hosted connector, ', plural(seen.length, 'version ', 'versions '), vers, '.'] : null),
@@ -742,7 +779,9 @@ function renderTested() {
   // The research agent tool of the hosted server, and the plugin's skills.
   const ar = m.totalAgentRunFirst;
   const ag = el('p', { id: 'agenttool' },
-    '"As installed" means the hosted server lists its own default tools, which include a research agent tool. The agent sees it. This test does not let it run, because one call starts a billable research run, and it counts a call to it as a call to Exa.');
+    'Exa\'s hosted server lists four tools to a client that sends a key or signs in: search, page reader and two research agent tools. To a client with no key it lists the first two. The plugin\'s address asks for a sign in, so the plugin always gets all four. The research agent tool was listed in ',
+    N('meta.totalAgentRunListed', m.totalAgentRunListed), ' ', plural(m.totalAgentRunListed, 'run', 'runs'),
+    '. The agent sees it and may not run it here, because one call starts a billable research run, and a call to it counts as a call to Exa.');
   if (ar != null) ag.append(' ', ...(ar > 0 ? ['That happened in the first search turn of ', N('meta.totalAgentRunFirst', ar), ' ', plural(ar, 'run', 'runs'), '.'] : ['No first search turn held a call to it.']));
   const ps = D.pluginSkills;
   if (ps && ps.runs > 0) ag.append(' A skill of the plugin was invoked ', N('pluginSkills.skillCalls', ps.skillCalls), ' ', plural(ps.skillCalls, 'time', 'times'), ' in the ', N('pluginSkills.runs', ps.runs), ' ', plural(ps.runs, 'run', 'runs'), ' with the plugin.');

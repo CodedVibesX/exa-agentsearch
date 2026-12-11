@@ -209,7 +209,7 @@ test('renderReadmeBlock: each headline count once in the bold first line, no bla
   assert.match(block, /^95% intervals \(/m);
   assert.match(block, /^!\[Three rows of tiles/m);
   const counts = renderReadmeCounts(s);
-  assert.match(counts, /^44 runs on 2026-12-10 /);
+  assert.match(counts, /^44 runs between 2026-12-10 10:00 and 10:00 UTC /);
   noBlanks(counts, 'README counts block');
   assert.match(counts, /^The same three texts in two places, word for word\./m);
   assert.match(counts, /^\| Arm \| Valid runs \| Dropped \| Refused after the pick \|$/m);
@@ -298,4 +298,79 @@ test('the README states the real number of different questions', () => {
     assert.equal(Number(m[1]), texts.size, f);
   }
   assert.equal(perSet, 24);
+});
+
+/** The made up runs under the ids of the rows the published report leads with, plus the two tool list of the hosted server. */
+function installedArm() {
+  const valid = records().filter((r) => r.valid);
+  const as = (from, to, keep = () => true) => valid.filter((r) => r.condition === from && keep(r)).map((r) => ({ ...r, calls: r.calls.map((c) => ({ ...c })), condition: to, runId: r.runId.replace(from, to) }));
+  const recs = [...as('shipped', 'pluginfull'), ...as('when', 'hostedfull'), ...as('when', 'pluginfullline', (r) => r.repeat === 1), ...as('shipped', 'hosted')];
+  // what each run asked the tool search step for first
+  const ask = { pluginfull: 'select:WebSearch', hostedfull: 'select:WebSearch,mcp__exa__web_search_exa', pluginfullline: 'select:mcp__exa__web_search_exa', hosted: 'select:WebSearch' };
+  for (const r of recs) {
+    r.calls.unshift({ order: 0, turn: 0, tool: 'ToolSearch', query: r.condition === 'hostedfull' && r.repeat === 2 ? 'select:WebSearch' : ask[r.condition], side: 'other', kind: 'other', isError: false, resultChars: 10 });
+    r.toolsOffered = r.condition === 'hosted' ? ['WebSearch', 'mcp__exa__web_search_exa'] : ['WebSearch', 'mcp__exa__web_search_exa', 'mcp__exa__agent_run', 'mcp__exa__agent_run_status'];
+  }
+  const conditions = ['pluginfull', 'hostedfull', 'pluginfullline', 'hosted'].map((id) => ({ id }));
+  return buildArm('deferred', { records: recs, meta: { ...meta, label: 'deferred', toolset: 'default', conditions } }, questionFile);
+}
+
+test('summary.headline: the reason counts only the rows shown that carry no line, and names the rows said next to them', () => {
+  assert.deepEqual(GRID.headline.candidates[0], ['pluginfull', 'hostedfull', 'pluginfullline'], 'this test is written for the published headline');
+  assert.deepEqual(GRID.headline.also, ['hosted']);
+  const arm = installedArm();
+  const s = buildSummary(first(), null, null, questionFile, [arm]);
+  assert.deepEqual(s.headline.rows.map((r) => r.condition), ['pluginfull', 'hostedfull', 'pluginfullline']);
+  // 6 runs of the plugin asked for the built in search alone; of the 6 with a key, 3 did and 3 asked for both.
+  // The 3 runs with the line asked for Exa alone and the 6 with the two tool list for the built in search: neither is counted here.
+  assert.deepEqual(s.headline.why, { conditions: ['pluginfull', 'hostedfull'], runs: 12, builtInAloneByName: 9, withConnector: 3 });
+  assert.deepEqual(arm.toolSearchNoText.firstRequest, { builtInByName: 15, both: 3, connectorByName: 0, otherByName: 0, byKeyword: 0 });
+  assert.deepEqual(row(arm.toolSearchByCondition, 'pluginfullline').firstRequest, { builtInByName: 0, both: 0, connectorByName: 3, otherByName: 0, byKeyword: 0 });
+  assert.deepEqual(s.headline.also, [{ condition: 'hosted', label: labelOf('hosted'), decided: 5, exaAny: 3, exa: 2 }]);
+  const block = renderReadmeBlock(s);
+  assert.ok(block.includes('In the runs of the rows above that have no line, its first request was for its own search alone, by name, in 9 of 12.'));
+  assert.ok(block.includes(labelOf('hosted') + ', not in the picture: 3 of 5.'));
+  // the row with the line: q2 called both at once, q3 made no search call, and the quick fact q1 went to Exa
+  assert.ok(block.includes('With the line, by kind of question: the kinds it names, 1 of 1 runs that searched; quick facts, 1 of 1.'), block);
+  const counts = renderReadmeCounts(s);
+  assert.ok(counts.includes('asked by name for a built in tool alone in 9 of the 12 runs that used that step, and for a connector tool, alone or together with a built in tool, in 3.'));
+  // the research agent tool was listed in the 15 runs of the three rows with four tools
+  assert.equal(arm.agentRunListed, 15);
+  assert.equal(s.meta.totalAgentRunListed, 15);
+  assert.ok(counts.includes('The research agent tool was listed in 15 runs.'));
+  assert.ok(counts.includes('No first search turn held a call to it.'));
+});
+
+test('shell commands before the first search turn: counted, with what became of them', () => {
+  const recs = records().filter((r) => r.valid && r.condition === 'shipped').map((r) => ({ ...r, calls: r.calls.map((c) => ({ ...c, turn: c.turn + 5 })) }));
+  const shell = (turn, isError, resultChars) => ({ order: 0, turn, tool: 'Bash', query: '', side: 'other', kind: 'other', isError, resultChars });
+  // two commands that came back as errors before the search, and one after it, which is not counted
+  recs[0].calls.unshift(shell(1, true, 40), shell(2, true, 40));
+  recs[0].calls.push(shell(99, false, 5));
+  // one command with no answer before the run was stopped
+  recs[2].calls.unshift(shell(1, false, null));
+  const refused = buildArm('deferred', { records: recs, meta: { ...meta, label: 'deferred', toolset: 'default', conditions: [{ id: 'shipped' }] } }, questionFile);
+  assert.deepEqual(refused.shell, { runs: 2, calls: 3, errors: 2, returned: 0 });
+  assert.equal(refused.shellBeforeSearch, 2);
+  const said = renderReadmeCounts(buildSummary(first(), null, null, questionFile, [refused]));
+  assert.ok(said.includes('in 2 runs (' + ARM_TITLES.deferred + ' 2), 3 commands in all: 2 came back as an error and the rest had no answer before the run was stopped, so none ran.'), said.split('\n').find((l) => l.includes('shell')));
+  // a command that ran is said to have run
+  recs[4].calls.unshift(shell(1, false, 300));
+  const ran = buildArm('deferred', { records: recs, meta: { ...meta, label: 'deferred', toolset: 'default', conditions: [{ id: 'shipped' }] } }, questionFile);
+  assert.deepEqual(ran.shell, { runs: 3, calls: 4, errors: 2, returned: 1 });
+  assert.ok(renderReadmeCounts(buildSummary(first(), null, null, questionFile, [ran])).includes('4 commands in all: 1 ran and 2 came back as an error.'));
+  assert.ok(renderMarkdown(buildSummary(first(), null, null, questionFile, [ran])).includes('4 commands in all: 1 ran and 2 came back as an error.'));
+});
+
+test('the skills of the plugin are counted in every row that loads the plugin', () => {
+  const recs = records().filter((r) => r.valid).map((r) => ({ ...r, condition: r.condition === 'shipped' ? 'pluginfullline' : 'hostedfull', pluginSkillsListed: r.condition === 'shipped' ? ['exa:search'] : [] }));
+  const arm = buildArm('setb', { records: recs, meta: { ...meta, toolset: 'web', conditions: [{ id: 'pluginfullline' }, { id: 'hostedfull' }] } }, questionFile);
+  assert.deepEqual(arm.pluginSkills, { runs: 6, skillCalls: 0, listed: 6 });
+});
+
+test('when the runs were made is read from the records, in UTC', () => {
+  const s = buildSummary(first(), fullRuns(), replicationRuns(), questionFile, [deferredArm()]);
+  assert.equal(s.meta.firstRunAt, '2026-12-10T10:00:00.000Z');
+  assert.equal(s.meta.lastRunAt, '2026-12-10T10:00:11.000Z');
+  assert.match(renderMarkdown(s), /^Runs made between 2026-12-10 10:00 and 10:00 UTC\. /m);
 });

@@ -1,5 +1,5 @@
 {
-  "note": "Every condition gives the agent Claude Code's built in web tools, unchanged, plus Exa's connector limited to its two default tools. Unless a condition says otherwise the connector is Exa's installable package (exa-mcp-server, pinned in package.json) behind a wording proxy, and only the names, descriptions or standing instructions shown to the agent change. 'hosted' is Exa's own hosted server, untouched, which is a newer version and ships its own standing instructions. 'plugin' adds the two skills of Exa's official Claude Code plugin (fetched by scripts/fetch_plugin.sh at the commit the official plugin directory points to) to the hosted connector. Three texts are tested in two places each. The texts: 'prefer Exa when' (conditions/wording_instructions.json), 'use Exa first when' (conditions/project_line.md) and 'use Exa first, always' (conditions/project_always.md). The places: the connector's standing instructions (instructions, serverline, serveralways) and a CLAUDE.md file in the working folder, the way a customer instructs their own agent (projectprefer, projectline, projectalways). The same text is used word for word in both places. 'projectneutral' puts an unrelated line into CLAUDE.md, as a control for the project file itself. 'hostedline' puts the 'use Exa first when' line into CLAUDE.md next to Exa's hosted connector, untouched: the setup Exa's docs point Claude Code users to, plus one line from the customer. serverline, serveralways, projectprefer, projectalways, projectneutral and hostedline were added after a review of the first results and committed before their runs. 'hostedfull', 'pluginfull' and 'hostedfullline' were added after a third review, which found that the address used for the hosted connector until then (with a 'tools' setting) had switched off the two research agent tools that Exa's hosted server lists by default once a key is used. These three use the server's own default tool list, and the plugin's own address. The agent sees all four tools. Only the search tool and the page reader may run: a call to the research agent tool would start a billable run, so Claude Code refuses it, and the call is recorded. They were committed before their runs.",
+  "note": "Every condition gives the agent Claude Code's built in web tools, unchanged, plus Exa's connector. Only Exa's search tool and its page reader may run. Unless a condition says otherwise the connector is Exa's installable package (exa-mcp-server, pinned in package.json) behind a wording proxy, and only the names, descriptions or standing instructions shown to the agent change. Exa's hosted server is a newer version and ships its own standing instructions. It lists four tools to a client that sends a key or signs in (search, page reader and two research agent tools) and two tools to a client with no key. 'hostedfull' is the bare address with a key: four tools. 'pluginfull' is Exa's official Claude Code plugin, the install Exa's docs give for Claude Code: its two skills (fetched by scripts/fetch_plugin.sh at the commit the official plugin directory points to) and a server address that always asks for a sign in, so four tools. 'hosted' was run with a key and a 'tools' setting that cuts the list to search and page reader: the list is word for word the one the server gives a client with no key (conditions/hosted_compare.json, written by scripts/compare_hosted.mjs). 'plugin' puts the plugin's skills on that two tool list, a form no customer gets. Where four tools are listed the agent sees all of them. A call to the research agent tool would start a billable run, so Claude Code refuses it, and the call is recorded as a call to Exa. Three texts are tested in two places each. The texts: 'prefer Exa when' (conditions/wording_instructions.json), 'use Exa first when' (conditions/project_line.md) and 'use Exa first, always' (conditions/project_always.md). The places: the connector's standing instructions (instructions, serverline, serveralways) and a CLAUDE.md file in the working folder, the way a customer instructs their own agent (projectprefer, projectline, projectalways). The same text is used word for word in both places. 'projectneutral' puts an unrelated line into CLAUDE.md, as a control for the project file itself. 'hostedline', 'hostedfullline' and 'pluginfullline' put the 'use Exa first when' line into CLAUDE.md next to the hosted connector or the plugin: Exa's own install plus one line from the customer. When each condition was fixed: serverline, serveralways, projectprefer, projectalways, projectneutral and hostedline after a review of the first results; hostedfull, pluginfull and hostedfullline after a third review, which found that the 'tools' setting had switched off the research agent tools that the server lists to a client with a key; pluginfullline after a fourth, which pointed out that Exa's docs install the plugin and that the line had not been tested on it. Each was committed before its runs.",
   "exaTools": [
     "web_search_exa",
     "web_fetch_exa"
@@ -13,7 +13,7 @@
     },
     {
       "id": "hostedfull",
-      "label": "Exa's hosted connector, as installed",
+      "label": "Exa's hosted connector, with a key",
       "server": "exa",
       "wording": null,
       "hosted": true,
@@ -30,7 +30,7 @@
     },
     {
       "id": "hostedfullline",
-      "label": "Hosted connector as installed, plus the project line",
+      "label": "Hosted connector with a key, plus the project line",
       "server": "exa",
       "wording": null,
       "hosted": true,
@@ -49,7 +49,7 @@
     },
     {
       "id": "hosted",
-      "label": "Hosted connector, search and page tools only",
+      "label": "Hosted connector, tool list served without a key",
       "server": "exa",
       "wording": null,
       "hosted": true,
@@ -57,7 +57,7 @@
     },
     {
       "id": "plugin",
-      "label": "Hosted connector with the plugin's skills, search and page tools only",
+      "label": "Plugin's skills on the tool list served without a key",
       "server": "exa",
       "wording": null,
       "hosted": true,
@@ -66,7 +66,7 @@
     },
     {
       "id": "hostedline",
-      "label": "Hosted connector, search and page tools only, plus the project line",
+      "label": "Hosted connector, tool list served without a key, plus the project line",
       "server": "exa",
       "wording": null,
       "hosted": true,

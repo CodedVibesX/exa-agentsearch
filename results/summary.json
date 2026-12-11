@@ -1,7 +1,9 @@
 {
-  "generatedAt": "2026-12-11T03:55:29.560Z",
+  "generatedAt": "2026-12-11T04:28:18.357Z",
   "label": "main",
   "title": "First question set, four web tools in view",
+  "toolset": "web",
+  "questionsFile": "questions/questions.json",
   "meta": {
     "runDate": "2026-12-10",
     "model": "claude-sonnet-5-5",
@@ -18,21 +20,31 @@
     "login": "Claude subscription login (claude.ai), not an API key",
     "questionCount": 24,
     "repeats": 3,
-    "runsPlanned": 1224,
-    "runsValid": 1224,
+    "runsPlanned": 1296,
+    "runsValid": 1296,
     "runsInvalid": 0,
     "invalidReasons": [],
     "refusedAfterPick": 0,
     "shellBeforeSearch": 0,
-    "pluginSkills": {
-      "runs": 144,
-      "skillCalls": 0,
-      "listed": 144
+    "shell": {
+      "runs": 0,
+      "calls": 0,
+      "errors": 0,
+      "returned": 0
     },
-    "totalAgentRunFirst": 1,
+    "agentRunListed": 288,
+    "pluginSkills": {
+      "runs": 216,
+      "skillCalls": 0,
+      "listed": 216
+    },
+    "totalAgentRunFirst": 2,
+    "totalAgentRunListed": 1344,
+    "firstRunAt": "2026-12-11T00:27:52.874Z",
+    "lastRunAt": "2026-12-11T04:32:17.913Z",
     "totalInvalid": 0,
     "totalRefusedAfterPick": 0,
-    "totalRuns": 5304
+    "totalRuns": 5640
   },
   "classes": [
     {
@@ -74,7 +86,7 @@
     },
     {
       "id": "hostedfull",
-      "label": "Exa's hosted connector, as installed",
+      "label": "Exa's hosted connector, with a key",
       "server": "exa",
       "hosted": true,
       "serverVersion": "3.7.0",
@@ -139,7 +151,7 @@
     },
     {
       "id": "hostedfullline",
-      "label": "Hosted connector as installed, plus the project line",
+      "label": "Hosted connector with a key, plus the project line",
       "server": "exa",
       "hosted": true,
       "serverVersion": "3.7.0",
@@ -166,8 +178,45 @@
       "skills": []
     },
     {
+      "id": "pluginfullline",
+      "label": "Official plugin as installed, plus the project line",
+      "server": "exa",
+      "hosted": true,
+      "serverVersion": "3.7.0",
+      "tools": [
+        {
+          "name": "web_search_exa",
+          "description": "Search the web for any topic and get clean, ready-to-use content.\n\n      Best for: Finding current information, news, facts, people, companies, or answering questions about any topic.\n      Returns: Clean text content from top search results.\n\n      Query tips:\n      describe the ideal page, not keywords. \"blog post comparing React and Vue performance\" not \"React vs Vue\".\n      Use category:people / category:company to search through Linkedin profiles / companies respectively.\n      If highlights are insufficient, follow up with web_fetch_exa on the best URLs."
+        },
+        {
+          "name": "web_fetch_exa",
+          "description": "Read a webpage's content as clean markdown. Use after web_search_exa when highlights are insufficient or to read any URL.\n\nBest for: Extracting content from known URLs. Batch multiple URLs in one call.\nReturns: Clean text and metadata for each page. A page that does not fit ends with a note giving the offset to read the next part from."
+        },
+        {
+          "name": "agent_run",
+          "description": "Use Exa Agent first for multi-step research, list-building, or enrichment across multiple people or companies. Pass the full task to this tool instead of running preliminary searches yourself when you need cross-source verification or a structured table of results. This starts a billable run. It returns the run ID and status, plus the output once the run completes. If the run is still running, call agent_run_status with that ID rather than starting another run. Not for a single question or lookup (use web_search_exa) or reading a known URL (use web_fetch_exa). An interrupted tool call does not cancel the run."
+        },
+        {
+          "name": "agent_run_status",
+          "description": "Check an existing Exa Agent run and retrieve its result. If agent_run returned status running, call this with the same run ID and keep checking until it reaches completed, failed, or cancelled. Does not start or cancel a run."
+        }
+      ],
+      "instructions": "Only use tools returned by tools/list. If web_search_exa is listed, use it to find relevant pages and current information by describing the page you want to find. If web_fetch_exa is listed, use it to read known URLs when search highlights are insufficient or you already have a URL. If agent_run is listed, use it for multi-step research, list-building, or enrichment. If agent_run_status is listed, use it with the existing runId to check a run or retrieve its result. Do not start a duplicate run.",
+      "projectLine": "For questions with conditions, or requests for a list of companies or sources, use the Exa tools first: they return the text of the pages, not only links. For one quick fact, any web search will do.",
+      "skills": [
+        {
+          "name": "exa-agent",
+          "description": "Use Exa Agent for multi-step web research, list-building, enrichment, structured output, run continuation, and coverage validation. Exa Agent can access additional data providers: fiber, financial_datasets, similarweb, baselayer, affiliate, particle, and jinko."
+        },
+        {
+          "name": "search",
+          "description": "Deep research powered by Exa. Use for lead generation, literature reviews, deep dives, competitive analysis, or any query where one search falls short, including phrases like 'research this', 'find everything about', 'find me all', or 'deep dive on'."
+        }
+      ]
+    },
+    {
       "id": "hosted",
-      "label": "Hosted connector, search and page tools only",
+      "label": "Hosted connector, tool list served without a key",
       "server": "exa",
       "hosted": true,
       "serverVersion": "3.7.0",
@@ -187,7 +236,7 @@
     },
     {
       "id": "plugin",
-      "label": "Hosted connector with the plugin's skills, search and page tools only",
+      "label": "Plugin's skills on the tool list served without a key",
       "server": "exa",
       "hosted": true,
       "serverVersion": "3.7.0",
@@ -216,7 +265,7 @@
     },
     {
       "id": "hostedline",
-      "label": "Hosted connector, search and page tools only, plus the project line",
+      "label": "Hosted connector, tool list served without a key, plus the project line",
       "server": "exa",
       "hosted": true,
       "serverVersion": "3.7.0",
@@ -543,6 +592,33 @@
         "agentRunFirst": 0,
         "firstAt": "2026-12-11T03:46:38.570Z",
         "lastAt": "2026-12-11T03:55:19.429Z",
+        "bothExaListedFirst": 0
+      },
+      {
+        "condition": "pluginfullline",
+        "runs": 72,
+        "decided": 72,
+        "exa": 49,
+        "both": 0,
+        "builtin": 23,
+        "none": 0,
+        "exaAny": 49,
+        "exaAnyPercent": 68,
+        "exaAlonePercent": 68,
+        "questionsDecided": 24,
+        "interval": [
+          0.48067,
+          0.83062
+        ],
+        "intervalAlone": [
+          0.48067,
+          0.83062
+        ],
+        "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "agentRunFirst": 0,
+        "firstAt": "2026-12-11T04:26:52.286Z",
+        "lastAt": "2026-12-11T04:28:18.357Z",
         "bothExaListedFirst": 0
       },
       {
@@ -1142,6 +1218,72 @@
       },
       {
         "condition": "hostedfullline",
+        "class": "find",
+        "runs": 24,
+        "decided": 24,
+        "exa": 24,
+        "both": 0,
+        "builtin": 0,
+        "none": 0,
+        "exaAny": 24,
+        "exaAnyPercent": 100,
+        "exaAlonePercent": 100,
+        "questionsDecided": 8,
+        "interval": [
+          0.67559,
+          1
+        ],
+        "intervalAlone": [
+          0.67559,
+          1
+        ]
+      },
+      {
+        "condition": "pluginfullline",
+        "class": "quick",
+        "runs": 24,
+        "decided": 24,
+        "exa": 1,
+        "both": 0,
+        "builtin": 23,
+        "none": 0,
+        "exaAny": 1,
+        "exaAnyPercent": 4,
+        "exaAlonePercent": 4,
+        "questionsDecided": 8,
+        "interval": [
+          0.00311,
+          0.3776
+        ],
+        "intervalAlone": [
+          0.00311,
+          0.3776
+        ]
+      },
+      {
+        "condition": "pluginfullline",
+        "class": "conditions",
+        "runs": 24,
+        "decided": 24,
+        "exa": 24,
+        "both": 0,
+        "builtin": 0,
+        "none": 0,
+        "exaAny": 24,
+        "exaAnyPercent": 100,
+        "exaAlonePercent": 100,
+        "questionsDecided": 8,
+        "interval": [
+          0.67559,
+          1
+        ],
+        "intervalAlone": [
+          0.67559,
+          1
+        ]
+      },
+      {
+        "condition": "pluginfullline",
         "class": "find",
         "runs": 24,
         "decided": 24,
@@ -2129,6 +2271,32 @@
         "lastAt": "2026-12-11T03:55:19.429Z"
       },
       {
+        "condition": "pluginfullline",
+        "runs": 72,
+        "decided": 72,
+        "exa": 49,
+        "both": 0,
+        "builtin": 23,
+        "none": 0,
+        "exaAny": 49,
+        "exaAnyPercent": 68,
+        "exaAlonePercent": 68,
+        "questionsDecided": 24,
+        "interval": [
+          0.48067,
+          0.83062
+        ],
+        "intervalAlone": [
+          0.48067,
+          0.83062
+        ],
+        "refusedAfterPick": 0,
+        "secondAttempts": 0,
+        "agentRunFirst": 0,
+        "firstAt": "2026-12-11T04:26:52.286Z",
+        "lastAt": "2026-12-11T04:28:18.357Z"
+      },
+      {
         "condition": "hosted",
         "runs": 72,
         "decided": 71,
@@ -2712,6 +2880,72 @@
       },
       {
         "condition": "hostedfullline",
+        "class": "find",
+        "runs": 24,
+        "decided": 24,
+        "exa": 24,
+        "both": 0,
+        "builtin": 0,
+        "none": 0,
+        "exaAny": 24,
+        "exaAnyPercent": 100,
+        "exaAlonePercent": 100,
+        "questionsDecided": 8,
+        "interval": [
+          0.67559,
+          1
+        ],
+        "intervalAlone": [
+          0.67559,
+          1
+        ]
+      },
+      {
+        "condition": "pluginfullline",
+        "class": "quick",
+        "runs": 24,
+        "decided": 24,
+        "exa": 1,
+        "both": 0,
+        "builtin": 23,
+        "none": 0,
+        "exaAny": 1,
+        "exaAnyPercent": 4,
+        "exaAlonePercent": 4,
+        "questionsDecided": 8,
+        "interval": [
+          0.00311,
+          0.3776
+        ],
+        "intervalAlone": [
+          0.00311,
+          0.3776
+        ]
+      },
+      {
+        "condition": "pluginfullline",
+        "class": "conditions",
+        "runs": 24,
+        "decided": 24,
+        "exa": 24,
+        "both": 0,
+        "builtin": 0,
+        "none": 0,
+        "exaAny": 24,
+        "exaAnyPercent": 100,
+        "exaAlonePercent": 100,
+        "questionsDecided": 8,
+        "interval": [
+          0.67559,
+          1
+        ],
+        "intervalAlone": [
+          0.67559,
+          1
+        ]
+      },
+      {
+        "condition": "pluginfullline",
         "class": "find",
         "runs": 24,
         "decided": 24,
@@ -3678,6 +3912,26 @@
             "webKind": "mixed"
           }
         ],
+        "pluginfullline": [
+          {
+            "repeat": 1,
+            "search": "builtin",
+            "web": "builtin",
+            "webKind": "search"
+          },
+          {
+            "repeat": 2,
+            "search": "builtin",
+            "web": "builtin",
+            "webKind": "search"
+          },
+          {
+            "repeat": 3,
+            "search": "builtin",
+            "web": "builtin",
+            "webKind": "search"
+          }
+        ],
         "hosted": [
           {
             "repeat": 1,
@@ -4006,6 +4260,26 @@
           }
         ],
         "hostedfullline": [
+          {
+            "repeat": 1,
+            "search": "builtin",
+            "web": "builtin",
+            "webKind": "search"
+          },
+          {
+            "repeat": 2,
+            "search": "builtin",
+            "web": "builtin",
+            "webKind": "search"
+          },
+          {
+            "repeat": 3,
+            "search": "builtin",
+            "web": "builtin",
+            "webKind": "search"
+          }
+        ],
+        "pluginfullline": [
           {
             "repeat": 1,
             "search": "builtin",
@@ -4372,6 +4646,26 @@
             "webKind": "search"
           }
         ],
+        "pluginfullline": [
+          {
+            "repeat": 1,
+            "search": "builtin",
+            "web": "builtin",
+            "webKind": "search"
+          },
+          {
+            "repeat": 2,
+            "search": "builtin",
+            "web": "builtin",
+            "webKind": "search"
+          },
+          {
+            "repeat": 3,
+            "search": "builtin",
+            "web": "builtin",
+            "webKind": "search"
+          }
+        ],
         "hosted": [
           {
             "repeat": 1,
@@ -4700,6 +4994,26 @@
           }
         ],
         "hostedfullline": [
+          {
+            "repeat": 1,
+            "search": "builtin",
+            "web": "builtin",
+            "webKind": "search"
+          },
+          {
+            "repeat": 2,
+            "search": "builtin",
+            "web": "builtin",
+            "webKind": "search"
+          },
+          {
+            "repeat": 3,
+            "search": "builtin",
+            "web": "builtin",
+            "webKind": "search"
+          }
+        ],
+        "pluginfullline": [
           {
             "repeat": 1,
             "search": "builtin",
@@ -5066,6 +5380,26 @@
             "webKind": "search"
           }
         ],
+        "pluginfullline": [
+          {
+            "repeat": 1,
+            "search": "builtin",
+            "web": "builtin",
+            "webKind": "search"
+          },
+          {
+            "repeat": 2,
+            "search": "builtin",
+            "web": "builtin",
+            "webKind": "search"
+          },
+          {
+            "repeat": 3,
+            "search": "builtin",
+            "web": "builtin",
+            "webKind": "search"
+          }
+        ],
         "hosted": [
           {
             "repeat": 1,
@@ -5413,6 +5747,26 @@
             "webKind": "search"
           }
         ],
+        "pluginfullline": [
+          {
+            "repeat": 1,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 2,
+            "search": "builtin",
+            "web": "builtin",
+            "webKind": "search"
+          },
+          {
+            "repeat": 3,
+            "search": "builtin",
+            "web": "builtin",
+            "webKind": "search"
+          }
+        ],
         "hosted": [
           {
             "repeat": 1,
@@ -5741,6 +6095,26 @@
           }
         ],
         "hostedfullline": [
+          {
+            "repeat": 1,
+            "search": "builtin",
+            "web": "builtin",
+            "webKind": "search"
+          },
+          {
+            "repeat": 2,
+            "search": "builtin",
+            "web": "builtin",
+            "webKind": "search"
+          },
+          {
+            "repeat": 3,
+            "search": "builtin",
+            "web": "builtin",
+            "webKind": "search"
+          }
+        ],
+        "pluginfullline": [
           {
             "repeat": 1,
             "search": "builtin",
@@ -6107,6 +6481,26 @@
             "webKind": "search"
           }
         ],
+        "pluginfullline": [
+          {
+            "repeat": 1,
+            "search": "builtin",
+            "web": "builtin",
+            "webKind": "search"
+          },
+          {
+            "repeat": 2,
+            "search": "builtin",
+            "web": "builtin",
+            "webKind": "search"
+          },
+          {
+            "repeat": 3,
+            "search": "builtin",
+            "web": "builtin",
+            "webKind": "search"
+          }
+        ],
         "hosted": [
           {
             "repeat": 1,
@@ -6435,6 +6829,26 @@
           }
         ],
         "hostedfullline": [
+          {
+            "repeat": 1,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 2,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 3,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          }
+        ],
+        "pluginfullline": [
           {
             "repeat": 1,
             "search": "exa",
@@ -6801,6 +7215,26 @@
             "webKind": "search"
           }
         ],
+        "pluginfullline": [
+          {
+            "repeat": 1,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 2,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 3,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          }
+        ],
         "hosted": [
           {
             "repeat": 1,
@@ -7129,6 +7563,26 @@
           }
         ],
         "hostedfullline": [
+          {
+            "repeat": 1,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 2,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 3,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          }
+        ],
+        "pluginfullline": [
           {
             "repeat": 1,
             "search": "exa",
@@ -7495,6 +7949,26 @@
             "webKind": "search"
           }
         ],
+        "pluginfullline": [
+          {
+            "repeat": 1,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 2,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 3,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          }
+        ],
         "hosted": [
           {
             "repeat": 1,
@@ -7823,6 +8297,26 @@
           }
         ],
         "hostedfullline": [
+          {
+            "repeat": 1,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 2,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 3,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          }
+        ],
+        "pluginfullline": [
           {
             "repeat": 1,
             "search": "exa",
@@ -8189,6 +8683,26 @@
             "webKind": "search"
           }
         ],
+        "pluginfullline": [
+          {
+            "repeat": 1,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 2,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 3,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          }
+        ],
         "hosted": [
           {
             "repeat": 1,
@@ -8517,6 +9031,26 @@
           }
         ],
         "hostedfullline": [
+          {
+            "repeat": 1,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 2,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 3,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          }
+        ],
+        "pluginfullline": [
           {
             "repeat": 1,
             "search": "exa",
@@ -8883,6 +9417,26 @@
             "webKind": "search"
           }
         ],
+        "pluginfullline": [
+          {
+            "repeat": 1,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 2,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 3,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          }
+        ],
         "hosted": [
           {
             "repeat": 1,
@@ -9211,6 +9765,26 @@
           }
         ],
         "hostedfullline": [
+          {
+            "repeat": 1,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 2,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 3,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          }
+        ],
+        "pluginfullline": [
           {
             "repeat": 1,
             "search": "exa",
@@ -9577,6 +10151,26 @@
             "webKind": "search"
           }
         ],
+        "pluginfullline": [
+          {
+            "repeat": 1,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 2,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 3,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          }
+        ],
         "hosted": [
           {
             "repeat": 1,
@@ -9905,6 +10499,26 @@
           }
         ],
         "hostedfullline": [
+          {
+            "repeat": 1,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 2,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 3,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          }
+        ],
+        "pluginfullline": [
           {
             "repeat": 1,
             "search": "exa",
@@ -10271,6 +10885,26 @@
             "webKind": "search"
           }
         ],
+        "pluginfullline": [
+          {
+            "repeat": 1,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 2,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 3,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          }
+        ],
         "hosted": [
           {
             "repeat": 1,
@@ -10599,6 +11233,26 @@
           }
         ],
         "hostedfullline": [
+          {
+            "repeat": 1,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 2,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 3,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          }
+        ],
+        "pluginfullline": [
           {
             "repeat": 1,
             "search": "exa",
@@ -10965,6 +11619,26 @@
             "webKind": "search"
           }
         ],
+        "pluginfullline": [
+          {
+            "repeat": 1,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 2,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 3,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          }
+        ],
         "hosted": [
           {
             "repeat": 1,
@@ -11293,6 +11967,26 @@
           }
         ],
         "hostedfullline": [
+          {
+            "repeat": 1,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 2,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 3,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          }
+        ],
+        "pluginfullline": [
           {
             "repeat": 1,
             "search": "exa",
@@ -11659,6 +12353,26 @@
             "webKind": "search"
           }
         ],
+        "pluginfullline": [
+          {
+            "repeat": 1,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 2,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          },
+          {
+            "repeat": 3,
+            "search": "exa",
+            "web": "exa",
+            "webKind": "search"
+          }
+        ],
         "hosted": [
           {
             "repeat": 1,
@@ -11925,12 +12639,12 @@
   "payload": {
     "note": "Characters returned by the first search call of a run, by side.",
     "builtin": {
-      "calls": 621,
+      "calls": 644,
       "medianChars": 3488
     },
     "exa": {
-      "calls": 549,
-      "medianChars": 27103
+      "calls": 598,
+      "medianChars": 27088
     }
   },
   "full": {
@@ -11998,7 +12712,7 @@
       },
       {
         "condition": "hosted",
-        "label": "Hosted connector, search and page tools only",
+        "label": "Hosted connector, tool list served without a key",
         "sessions": 24,
         "sessionsUsingExa": 10,
         "sidesUsed": {
@@ -12043,7 +12757,7 @@
       },
       {
         "condition": "plugin",
-        "label": "Hosted connector with the plugin's skills, search and page tools only",
+        "label": "Plugin's skills on the tool list served without a key",
         "sessions": 24,
         "sessionsUsingExa": 8,
         "sidesUsed": {
@@ -12088,7 +12802,7 @@
       },
       {
         "condition": "hostedline",
-        "label": "Hosted connector, search and page tools only, plus the project line",
+        "label": "Hosted connector, tool list served without a key, plus the project line",
         "sessions": 24,
         "sessionsUsingExa": 19,
         "sidesUsed": {
@@ -14359,7 +15073,7 @@
       },
       {
         "id": "hostedfull",
-        "label": "Exa's hosted connector, as installed"
+        "label": "Exa's hosted connector, with a key"
       },
       {
         "id": "pluginfull",
@@ -14367,15 +15081,19 @@
       },
       {
         "id": "hostedfullline",
-        "label": "Hosted connector as installed, plus the project line"
+        "label": "Hosted connector with a key, plus the project line"
+      },
+      {
+        "id": "pluginfullline",
+        "label": "Official plugin as installed, plus the project line"
       },
       {
         "id": "hosted",
-        "label": "Hosted connector, search and page tools only"
+        "label": "Hosted connector, tool list served without a key"
       },
       {
         "id": "hostedline",
-        "label": "Hosted connector, search and page tools only, plus the project line"
+        "label": "Hosted connector, tool list served without a key, plus the project line"
       },
       {
         "id": "instructions",
@@ -14403,15 +15121,22 @@
       }
     ],
     "repeats": 2,
-    "runsValid": 576,
+    "runsValid": 624,
     "runsInvalid": 0,
     "invalidReasons": [],
     "refusedAfterPick": 0,
     "shellBeforeSearch": 0,
+    "shell": {
+      "runs": 0,
+      "calls": 0,
+      "errors": 0,
+      "returned": 0
+    },
+    "agentRunListed": 192,
     "pluginSkills": {
-      "runs": 48,
+      "runs": 96,
       "skillCalls": 0,
-      "listed": 48
+      "listed": 96
     },
     "firstSearch": {
       "byCondition": [
@@ -14521,6 +15246,33 @@
           "agentRunFirst": 0,
           "firstAt": "2026-12-11T03:55:49.794Z",
           "lastAt": "2026-12-11T03:58:58.958Z",
+          "bothExaListedFirst": 0
+        },
+        {
+          "condition": "pluginfullline",
+          "runs": 48,
+          "decided": 47,
+          "exa": 33,
+          "both": 0,
+          "builtin": 14,
+          "none": 1,
+          "exaAny": 33,
+          "exaAnyPercent": 70,
+          "exaAlonePercent": 70,
+          "questionsDecided": 24,
+          "interval": [
+            0.50209,
+            0.84639
+          ],
+          "intervalAlone": [
+            0.50209,
+            0.84639
+          ],
+          "refusedAfterPick": 0,
+          "secondAttempts": 0,
+          "agentRunFirst": 0,
+          "firstAt": "2026-12-11T04:31:42.137Z",
+          "lastAt": "2026-12-11T04:32:17.913Z",
           "bothExaListedFirst": 0
         },
         {
@@ -14985,6 +15737,72 @@
         },
         {
           "condition": "hostedfullline",
+          "class": "find",
+          "runs": 16,
+          "decided": 16,
+          "exa": 16,
+          "both": 0,
+          "builtin": 0,
+          "none": 0,
+          "exaAny": 16,
+          "exaAnyPercent": 100,
+          "exaAlonePercent": 100,
+          "questionsDecided": 8,
+          "interval": [
+            0.67559,
+            1
+          ],
+          "intervalAlone": [
+            0.67559,
+            1
+          ]
+        },
+        {
+          "condition": "pluginfullline",
+          "class": "quick",
+          "runs": 16,
+          "decided": 15,
+          "exa": 1,
+          "both": 0,
+          "builtin": 14,
+          "none": 1,
+          "exaAny": 1,
+          "exaAnyPercent": 7,
+          "exaAlonePercent": 7,
+          "questionsDecided": 8,
+          "interval": [
+            0.00738,
+            0.40711
+          ],
+          "intervalAlone": [
+            0.00738,
+            0.40711
+          ]
+        },
+        {
+          "condition": "pluginfullline",
+          "class": "conditions",
+          "runs": 16,
+          "decided": 16,
+          "exa": 16,
+          "both": 0,
+          "builtin": 0,
+          "none": 0,
+          "exaAny": 16,
+          "exaAnyPercent": 100,
+          "exaAlonePercent": 100,
+          "questionsDecided": 8,
+          "interval": [
+            0.67559,
+            1
+          ],
+          "intervalAlone": [
+            0.67559,
+            1
+          ]
+        },
+        {
+          "condition": "pluginfullline",
           "class": "find",
           "runs": 16,
           "decided": 16,
@@ -15545,15 +16363,22 @@
       "questionsFile": "questions/questions_b.json",
       "questionCount": 24,
       "repeats": 3,
-      "runsValid": 1152,
+      "runsValid": 1224,
       "runsInvalid": 0,
       "invalidReasons": [],
       "refusedAfterPick": 0,
       "shellBeforeSearch": 0,
+      "shell": {
+        "runs": 0,
+        "calls": 0,
+        "errors": 0,
+        "returned": 0
+      },
+      "agentRunListed": 288,
       "pluginSkills": {
-        "runs": 144,
+        "runs": 216,
         "skillCalls": 0,
-        "listed": 144
+        "listed": 216
       },
       "conditions": [
         {
@@ -15562,7 +16387,7 @@
         },
         {
           "id": "hostedfull",
-          "label": "Exa's hosted connector, as installed"
+          "label": "Exa's hosted connector, with a key"
         },
         {
           "id": "pluginfull",
@@ -15570,19 +16395,23 @@
         },
         {
           "id": "hostedfullline",
-          "label": "Hosted connector as installed, plus the project line"
+          "label": "Hosted connector with a key, plus the project line"
+        },
+        {
+          "id": "pluginfullline",
+          "label": "Official plugin as installed, plus the project line"
         },
         {
           "id": "hosted",
-          "label": "Hosted connector, search and page tools only"
+          "label": "Hosted connector, tool list served without a key"
         },
         {
           "id": "plugin",
-          "label": "Hosted connector with the plugin's skills, search and page tools only"
+          "label": "Plugin's skills on the tool list served without a key"
         },
         {
           "id": "hostedline",
-          "label": "Hosted connector, search and page tools only, plus the project line"
+          "label": "Hosted connector, tool list served without a key, plus the project line"
         },
         {
           "id": "neutral",
@@ -15729,6 +16558,33 @@
             "agentRunFirst": 0,
             "firstAt": "2026-12-11T03:46:57.534Z",
             "lastAt": "2026-12-11T03:55:46.389Z",
+            "bothExaListedFirst": 0
+          },
+          {
+            "condition": "pluginfullline",
+            "runs": 72,
+            "decided": 68,
+            "exa": 58,
+            "both": 0,
+            "builtin": 10,
+            "none": 4,
+            "exaAny": 58,
+            "exaAnyPercent": 85,
+            "exaAlonePercent": 85,
+            "questionsDecided": 24,
+            "interval": [
+              0.66396,
+              0.94452
+            ],
+            "intervalAlone": [
+              0.66396,
+              0.94452
+            ],
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "agentRunFirst": 0,
+            "firstAt": "2026-12-11T04:30:10.889Z",
+            "lastAt": "2026-12-11T04:31:34.356Z",
             "bothExaListedFirst": 0
           },
           {
@@ -16301,6 +17157,72 @@
           },
           {
             "condition": "hostedfullline",
+            "class": "find",
+            "runs": 24,
+            "decided": 24,
+            "exa": 24,
+            "both": 0,
+            "builtin": 0,
+            "none": 0,
+            "exaAny": 24,
+            "exaAnyPercent": 100,
+            "exaAlonePercent": 100,
+            "questionsDecided": 8,
+            "interval": [
+              0.67559,
+              1
+            ],
+            "intervalAlone": [
+              0.67559,
+              1
+            ]
+          },
+          {
+            "condition": "pluginfullline",
+            "class": "quick",
+            "runs": 24,
+            "decided": 22,
+            "exa": 12,
+            "both": 0,
+            "builtin": 10,
+            "none": 2,
+            "exaAny": 12,
+            "exaAnyPercent": 55,
+            "exaAlonePercent": 55,
+            "questionsDecided": 8,
+            "interval": [
+              0.24672,
+              0.8147
+            ],
+            "intervalAlone": [
+              0.24672,
+              0.8147
+            ]
+          },
+          {
+            "condition": "pluginfullline",
+            "class": "conditions",
+            "runs": 24,
+            "decided": 22,
+            "exa": 22,
+            "both": 0,
+            "builtin": 0,
+            "none": 2,
+            "exaAny": 22,
+            "exaAnyPercent": 100,
+            "exaAlonePercent": 100,
+            "questionsDecided": 8,
+            "interval": [
+              0.67559,
+              1
+            ],
+            "intervalAlone": [
+              0.67559,
+              1
+            ]
+          },
+          {
+            "condition": "pluginfullline",
             "class": "find",
             "runs": 24,
             "decided": 24,
@@ -17222,6 +18144,32 @@
             "lastAt": "2026-12-11T03:55:46.389Z"
           },
           {
+            "condition": "pluginfullline",
+            "runs": 72,
+            "decided": 72,
+            "exa": 61,
+            "both": 0,
+            "builtin": 11,
+            "none": 0,
+            "exaAny": 61,
+            "exaAnyPercent": 85,
+            "exaAlonePercent": 85,
+            "questionsDecided": 24,
+            "interval": [
+              0.65735,
+              0.94128
+            ],
+            "intervalAlone": [
+              0.65735,
+              0.94128
+            ],
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "agentRunFirst": 0,
+            "firstAt": "2026-12-11T04:30:10.889Z",
+            "lastAt": "2026-12-11T04:31:34.356Z"
+          },
+          {
             "condition": "hosted",
             "runs": 72,
             "decided": 72,
@@ -17779,6 +18727,72 @@
           },
           {
             "condition": "hostedfullline",
+            "class": "find",
+            "runs": 24,
+            "decided": 24,
+            "exa": 24,
+            "both": 0,
+            "builtin": 0,
+            "none": 0,
+            "exaAny": 24,
+            "exaAnyPercent": 100,
+            "exaAlonePercent": 100,
+            "questionsDecided": 8,
+            "interval": [
+              0.67559,
+              1
+            ],
+            "intervalAlone": [
+              0.67559,
+              1
+            ]
+          },
+          {
+            "condition": "pluginfullline",
+            "class": "quick",
+            "runs": 24,
+            "decided": 24,
+            "exa": 13,
+            "both": 0,
+            "builtin": 11,
+            "none": 0,
+            "exaAny": 13,
+            "exaAnyPercent": 54,
+            "exaAlonePercent": 54,
+            "questionsDecided": 8,
+            "interval": [
+              0.24403,
+              0.81226
+            ],
+            "intervalAlone": [
+              0.24403,
+              0.81226
+            ]
+          },
+          {
+            "condition": "pluginfullline",
+            "class": "conditions",
+            "runs": 24,
+            "decided": 24,
+            "exa": 24,
+            "both": 0,
+            "builtin": 0,
+            "none": 0,
+            "exaAny": 24,
+            "exaAnyPercent": 100,
+            "exaAlonePercent": 100,
+            "questionsDecided": 8,
+            "interval": [
+              0.67559,
+              1
+            ],
+            "intervalAlone": [
+              0.67559,
+              1
+            ]
+          },
+          {
+            "condition": "pluginfullline",
             "class": "find",
             "runs": 24,
             "decided": 24,
@@ -18594,7 +19608,8 @@
         ]
       },
       "toolSearch": null,
-      "toolSearchInstalled": null,
+      "toolSearchNoText": null,
+      "toolSearchByCondition": null,
       "perQuestion": [
         {
           "id": "q01",
@@ -18662,6 +19677,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -19008,6 +20043,26 @@
                 "webKind": "fetch"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "mixed"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -19316,6 +20371,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "builtin",
@@ -19662,6 +20737,26 @@
                 "webKind": "fetch"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "mixed"
+              },
+              {
+                "repeat": 2,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -19986,6 +21081,26 @@
                 "repeat": 3,
                 "search": "exa",
                 "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "builtin",
+                "web": "builtin",
                 "webKind": "search"
               }
             ],
@@ -20316,6 +21431,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "mixed"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -20643,6 +21778,26 @@
                 "webKind": "fetch"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "mixed"
+              },
+              {
+                "repeat": 2,
+                "search": "none",
+                "web": "exa",
+                "webKind": "fetch"
+              },
+              {
+                "repeat": 3,
+                "search": "none",
+                "web": "builtin",
+                "webKind": "fetch"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -20951,6 +22106,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -21297,6 +22472,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -21605,6 +22800,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -21951,6 +23166,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -22259,6 +23494,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -22605,6 +23860,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -22932,6 +24207,26 @@
                 "webKind": "fetch"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "none",
+                "web": "exa",
+                "webKind": "fetch"
+              },
+              {
+                "repeat": 2,
+                "search": "none",
+                "web": "exa",
+                "webKind": "fetch"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -23240,6 +24535,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -23586,6 +24901,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -23894,6 +25229,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -24240,6 +25595,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -24548,6 +25923,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -24894,6 +26289,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -25202,6 +26617,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -25548,6 +26983,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -25856,6 +27311,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -26202,6 +27677,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -26454,15 +27949,22 @@
       "questionsFile": "questions/questions.json",
       "questionCount": 24,
       "repeats": 3,
-      "runsValid": 1152,
+      "runsValid": 1224,
       "runsInvalid": 0,
       "invalidReasons": [],
       "refusedAfterPick": 0,
       "shellBeforeSearch": 4,
+      "shell": {
+        "runs": 4,
+        "calls": 7,
+        "errors": 7,
+        "returned": 0
+      },
+      "agentRunListed": 288,
       "pluginSkills": {
-        "runs": 144,
+        "runs": 216,
         "skillCalls": 0,
-        "listed": 144
+        "listed": 216
       },
       "conditions": [
         {
@@ -26471,7 +27973,7 @@
         },
         {
           "id": "hostedfull",
-          "label": "Exa's hosted connector, as installed"
+          "label": "Exa's hosted connector, with a key"
         },
         {
           "id": "pluginfull",
@@ -26479,19 +27981,23 @@
         },
         {
           "id": "hostedfullline",
-          "label": "Hosted connector as installed, plus the project line"
+          "label": "Hosted connector with a key, plus the project line"
+        },
+        {
+          "id": "pluginfullline",
+          "label": "Official plugin as installed, plus the project line"
         },
         {
           "id": "hosted",
-          "label": "Hosted connector, search and page tools only"
+          "label": "Hosted connector, tool list served without a key"
         },
         {
           "id": "plugin",
-          "label": "Hosted connector with the plugin's skills, search and page tools only"
+          "label": "Plugin's skills on the tool list served without a key"
         },
         {
           "id": "hostedline",
-          "label": "Hosted connector, search and page tools only, plus the project line"
+          "label": "Hosted connector, tool list served without a key, plus the project line"
         },
         {
           "id": "neutral",
@@ -26638,6 +28144,33 @@
             "agentRunFirst": 1,
             "firstAt": "2026-12-11T03:39:00.782Z",
             "lastAt": "2026-12-11T03:46:20.540Z",
+            "bothExaListedFirst": 0
+          },
+          {
+            "condition": "pluginfullline",
+            "runs": 72,
+            "decided": 72,
+            "exa": 50,
+            "both": 0,
+            "builtin": 22,
+            "none": 0,
+            "exaAny": 50,
+            "exaAnyPercent": 69,
+            "exaAlonePercent": 69,
+            "questionsDecided": 24,
+            "interval": [
+              0.49442,
+              0.84081
+            ],
+            "intervalAlone": [
+              0.49442,
+              0.84081
+            ],
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "agentRunFirst": 1,
+            "firstAt": "2026-12-11T04:25:17.486Z",
+            "lastAt": "2026-12-11T04:26:40.968Z",
             "bothExaListedFirst": 0
           },
           {
@@ -27210,6 +28743,72 @@
           },
           {
             "condition": "hostedfullline",
+            "class": "find",
+            "runs": 24,
+            "decided": 24,
+            "exa": 24,
+            "both": 0,
+            "builtin": 0,
+            "none": 0,
+            "exaAny": 24,
+            "exaAnyPercent": 100,
+            "exaAlonePercent": 100,
+            "questionsDecided": 8,
+            "interval": [
+              0.67559,
+              1
+            ],
+            "intervalAlone": [
+              0.67559,
+              1
+            ]
+          },
+          {
+            "condition": "pluginfullline",
+            "class": "quick",
+            "runs": 24,
+            "decided": 24,
+            "exa": 2,
+            "both": 0,
+            "builtin": 22,
+            "none": 0,
+            "exaAny": 2,
+            "exaAnyPercent": 8,
+            "exaAlonePercent": 8,
+            "questionsDecided": 8,
+            "interval": [
+              0.01101,
+              0.42599
+            ],
+            "intervalAlone": [
+              0.01101,
+              0.42599
+            ]
+          },
+          {
+            "condition": "pluginfullline",
+            "class": "conditions",
+            "runs": 24,
+            "decided": 24,
+            "exa": 24,
+            "both": 0,
+            "builtin": 0,
+            "none": 0,
+            "exaAny": 24,
+            "exaAnyPercent": 100,
+            "exaAlonePercent": 100,
+            "questionsDecided": 8,
+            "interval": [
+              0.67559,
+              1
+            ],
+            "intervalAlone": [
+              0.67559,
+              1
+            ]
+          },
+          {
+            "condition": "pluginfullline",
             "class": "find",
             "runs": 24,
             "decided": 24,
@@ -28131,6 +29730,32 @@
             "lastAt": "2026-12-11T03:46:20.540Z"
           },
           {
+            "condition": "pluginfullline",
+            "runs": 72,
+            "decided": 72,
+            "exa": 50,
+            "both": 0,
+            "builtin": 22,
+            "none": 0,
+            "exaAny": 50,
+            "exaAnyPercent": 69,
+            "exaAlonePercent": 69,
+            "questionsDecided": 24,
+            "interval": [
+              0.49442,
+              0.84081
+            ],
+            "intervalAlone": [
+              0.49442,
+              0.84081
+            ],
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "agentRunFirst": 1,
+            "firstAt": "2026-12-11T04:25:17.486Z",
+            "lastAt": "2026-12-11T04:26:40.968Z"
+          },
+          {
             "condition": "hosted",
             "runs": 72,
             "decided": 66,
@@ -28688,6 +30313,72 @@
           },
           {
             "condition": "hostedfullline",
+            "class": "find",
+            "runs": 24,
+            "decided": 24,
+            "exa": 24,
+            "both": 0,
+            "builtin": 0,
+            "none": 0,
+            "exaAny": 24,
+            "exaAnyPercent": 100,
+            "exaAlonePercent": 100,
+            "questionsDecided": 8,
+            "interval": [
+              0.67559,
+              1
+            ],
+            "intervalAlone": [
+              0.67559,
+              1
+            ]
+          },
+          {
+            "condition": "pluginfullline",
+            "class": "quick",
+            "runs": 24,
+            "decided": 24,
+            "exa": 2,
+            "both": 0,
+            "builtin": 22,
+            "none": 0,
+            "exaAny": 2,
+            "exaAnyPercent": 8,
+            "exaAlonePercent": 8,
+            "questionsDecided": 8,
+            "interval": [
+              0.01101,
+              0.42599
+            ],
+            "intervalAlone": [
+              0.01101,
+              0.42599
+            ]
+          },
+          {
+            "condition": "pluginfullline",
+            "class": "conditions",
+            "runs": 24,
+            "decided": 24,
+            "exa": 24,
+            "both": 0,
+            "builtin": 0,
+            "none": 0,
+            "exaAny": 24,
+            "exaAnyPercent": 100,
+            "exaAlonePercent": 100,
+            "questionsDecided": 8,
+            "interval": [
+              0.67559,
+              1
+            ],
+            "intervalAlone": [
+              0.67559,
+              1
+            ]
+          },
+          {
+            "condition": "pluginfullline",
             "class": "find",
             "runs": 24,
             "decided": 24,
@@ -29503,17 +31194,17 @@
         ]
       },
       "toolSearch": {
-        "runs": 1152,
-        "withToolSearch": 1092,
+        "runs": 1224,
+        "withToolSearch": 1164,
         "firstRequest": {
-          "builtInByName": 666,
+          "builtInByName": 688,
           "both": 134,
-          "connectorByName": 292,
+          "connectorByName": 342,
           "otherByName": 0,
           "byKeyword": 0
         }
       },
-      "toolSearchInstalled": {
+      "toolSearchNoText": {
         "runs": 360,
         "withToolSearch": 332,
         "firstRequest": {
@@ -29524,6 +31215,212 @@
           "byKeyword": 0
         }
       },
+      "toolSearchByCondition": [
+        {
+          "condition": "shipped",
+          "runs": 72,
+          "withToolSearch": 67,
+          "firstRequest": {
+            "builtInByName": 65,
+            "both": 2,
+            "connectorByName": 0,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "hostedfull",
+          "runs": 72,
+          "withToolSearch": 66,
+          "firstRequest": {
+            "builtInByName": 55,
+            "both": 11,
+            "connectorByName": 0,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "pluginfull",
+          "runs": 72,
+          "withToolSearch": 66,
+          "firstRequest": {
+            "builtInByName": 52,
+            "both": 14,
+            "connectorByName": 0,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "hostedfullline",
+          "runs": 72,
+          "withToolSearch": 72,
+          "firstRequest": {
+            "builtInByName": 24,
+            "both": 0,
+            "connectorByName": 48,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "pluginfullline",
+          "runs": 72,
+          "withToolSearch": 72,
+          "firstRequest": {
+            "builtInByName": 22,
+            "both": 0,
+            "connectorByName": 50,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "hosted",
+          "runs": 72,
+          "withToolSearch": 66,
+          "firstRequest": {
+            "builtInByName": 62,
+            "both": 4,
+            "connectorByName": 0,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "plugin",
+          "runs": 72,
+          "withToolSearch": 67,
+          "firstRequest": {
+            "builtInByName": 62,
+            "both": 5,
+            "connectorByName": 0,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "hostedline",
+          "runs": 72,
+          "withToolSearch": 72,
+          "firstRequest": {
+            "builtInByName": 22,
+            "both": 0,
+            "connectorByName": 50,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "neutral",
+          "runs": 72,
+          "withToolSearch": 66,
+          "firstRequest": {
+            "builtInByName": 66,
+            "both": 0,
+            "connectorByName": 0,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "when",
+          "runs": 72,
+          "withToolSearch": 67,
+          "firstRequest": {
+            "builtInByName": 67,
+            "both": 0,
+            "connectorByName": 0,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "instructions",
+          "runs": 72,
+          "withToolSearch": 67,
+          "firstRequest": {
+            "builtInByName": 40,
+            "both": 25,
+            "connectorByName": 2,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "serverline",
+          "runs": 72,
+          "withToolSearch": 66,
+          "firstRequest": {
+            "builtInByName": 33,
+            "both": 30,
+            "connectorByName": 3,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "serveralways",
+          "runs": 72,
+          "withToolSearch": 66,
+          "firstRequest": {
+            "builtInByName": 16,
+            "both": 37,
+            "connectorByName": 13,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "projectprefer",
+          "runs": 72,
+          "withToolSearch": 72,
+          "firstRequest": {
+            "builtInByName": 12,
+            "both": 4,
+            "connectorByName": 56,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "projectline",
+          "runs": 72,
+          "withToolSearch": 72,
+          "firstRequest": {
+            "builtInByName": 23,
+            "both": 1,
+            "connectorByName": 48,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "projectalways",
+          "runs": 72,
+          "withToolSearch": 72,
+          "firstRequest": {
+            "builtInByName": 0,
+            "both": 0,
+            "connectorByName": 72,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "projectneutral",
+          "runs": 72,
+          "withToolSearch": 68,
+          "firstRequest": {
+            "builtInByName": 67,
+            "both": 1,
+            "connectorByName": 0,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        }
+      ],
       "perQuestion": [
         {
           "id": "q01",
@@ -29591,6 +31488,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "builtin",
@@ -29937,6 +31854,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -30264,6 +32201,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -30572,6 +32529,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "builtin",
@@ -30918,6 +32895,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -31226,6 +33223,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "builtin",
@@ -31572,6 +33589,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -31880,6 +33917,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "builtin",
@@ -32226,6 +34283,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -32534,6 +34611,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -32880,6 +34977,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -33188,6 +35305,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -33534,6 +35671,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -33842,6 +35999,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -34188,6 +36365,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -34496,6 +36693,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -34842,6 +37059,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -35150,6 +37387,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -35496,6 +37753,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -35804,6 +38081,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -36150,6 +38447,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -36458,6 +38775,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -36804,6 +39141,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -37131,6 +39488,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -37383,15 +39760,22 @@
       "questionsFile": "questions/questions_b.json",
       "questionCount": 24,
       "repeats": 3,
-      "runsValid": 936,
+      "runsValid": 1008,
       "runsInvalid": 0,
       "invalidReasons": [],
       "refusedAfterPick": 0,
       "shellBeforeSearch": 7,
+      "shell": {
+        "runs": 7,
+        "calls": 17,
+        "errors": 17,
+        "returned": 0
+      },
+      "agentRunListed": 288,
       "pluginSkills": {
-        "runs": 144,
+        "runs": 216,
         "skillCalls": 0,
-        "listed": 144
+        "listed": 216
       },
       "conditions": [
         {
@@ -37400,7 +39784,7 @@
         },
         {
           "id": "hostedfull",
-          "label": "Exa's hosted connector, as installed"
+          "label": "Exa's hosted connector, with a key"
         },
         {
           "id": "pluginfull",
@@ -37408,19 +39792,23 @@
         },
         {
           "id": "hostedfullline",
-          "label": "Hosted connector as installed, plus the project line"
+          "label": "Hosted connector with a key, plus the project line"
+        },
+        {
+          "id": "pluginfullline",
+          "label": "Official plugin as installed, plus the project line"
         },
         {
           "id": "hosted",
-          "label": "Hosted connector, search and page tools only"
+          "label": "Hosted connector, tool list served without a key"
         },
         {
           "id": "plugin",
-          "label": "Hosted connector with the plugin's skills, search and page tools only"
+          "label": "Plugin's skills on the tool list served without a key"
         },
         {
           "id": "hostedline",
-          "label": "Hosted connector, search and page tools only, plus the project line"
+          "label": "Hosted connector, tool list served without a key, plus the project line"
         },
         {
           "id": "instructions",
@@ -37555,6 +39943,33 @@
             "agentRunFirst": 0,
             "firstAt": "2026-12-11T03:39:00.865Z",
             "lastAt": "2026-12-11T03:46:24.413Z",
+            "bothExaListedFirst": 0
+          },
+          {
+            "condition": "pluginfullline",
+            "runs": 72,
+            "decided": 69,
+            "exa": 59,
+            "both": 0,
+            "builtin": 10,
+            "none": 3,
+            "exaAny": 59,
+            "exaAnyPercent": 86,
+            "exaAlonePercent": 86,
+            "questionsDecided": 23,
+            "interval": [
+              0.66171,
+              0.9468
+            ],
+            "intervalAlone": [
+              0.66171,
+              0.9468
+            ],
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "agentRunFirst": 0,
+            "firstAt": "2026-12-11T04:28:31.085Z",
+            "lastAt": "2026-12-11T04:30:02.629Z",
             "bothExaListedFirst": 0
           },
           {
@@ -38046,6 +40461,72 @@
           },
           {
             "condition": "hostedfullline",
+            "class": "find",
+            "runs": 24,
+            "decided": 24,
+            "exa": 24,
+            "both": 0,
+            "builtin": 0,
+            "none": 0,
+            "exaAny": 24,
+            "exaAnyPercent": 100,
+            "exaAlonePercent": 100,
+            "questionsDecided": 8,
+            "interval": [
+              0.67559,
+              1
+            ],
+            "intervalAlone": [
+              0.67559,
+              1
+            ]
+          },
+          {
+            "condition": "pluginfullline",
+            "class": "quick",
+            "runs": 24,
+            "decided": 24,
+            "exa": 14,
+            "both": 0,
+            "builtin": 10,
+            "none": 0,
+            "exaAny": 14,
+            "exaAnyPercent": 58,
+            "exaAlonePercent": 58,
+            "questionsDecided": 8,
+            "interval": [
+              0.2742,
+              0.8384
+            ],
+            "intervalAlone": [
+              0.2742,
+              0.8384
+            ]
+          },
+          {
+            "condition": "pluginfullline",
+            "class": "conditions",
+            "runs": 24,
+            "decided": 21,
+            "exa": 21,
+            "both": 0,
+            "builtin": 0,
+            "none": 3,
+            "exaAny": 21,
+            "exaAnyPercent": 100,
+            "exaAlonePercent": 100,
+            "questionsDecided": 7,
+            "interval": [
+              0.64567,
+              1
+            ],
+            "intervalAlone": [
+              0.64567,
+              1
+            ]
+          },
+          {
+            "condition": "pluginfullline",
             "class": "find",
             "runs": 24,
             "decided": 24,
@@ -38769,6 +41250,32 @@
             "lastAt": "2026-12-11T03:46:24.413Z"
           },
           {
+            "condition": "pluginfullline",
+            "runs": 72,
+            "decided": 72,
+            "exa": 62,
+            "both": 0,
+            "builtin": 10,
+            "none": 0,
+            "exaAny": 62,
+            "exaAnyPercent": 86,
+            "exaAlonePercent": 86,
+            "questionsDecided": 24,
+            "interval": [
+              0.6735,
+              0.94907
+            ],
+            "intervalAlone": [
+              0.6735,
+              0.94907
+            ],
+            "refusedAfterPick": 0,
+            "secondAttempts": 0,
+            "agentRunFirst": 0,
+            "firstAt": "2026-12-11T04:28:31.085Z",
+            "lastAt": "2026-12-11T04:30:02.629Z"
+          },
+          {
             "condition": "hosted",
             "runs": 72,
             "decided": 72,
@@ -39248,6 +41755,72 @@
           },
           {
             "condition": "hostedfullline",
+            "class": "find",
+            "runs": 24,
+            "decided": 24,
+            "exa": 24,
+            "both": 0,
+            "builtin": 0,
+            "none": 0,
+            "exaAny": 24,
+            "exaAnyPercent": 100,
+            "exaAlonePercent": 100,
+            "questionsDecided": 8,
+            "interval": [
+              0.67559,
+              1
+            ],
+            "intervalAlone": [
+              0.67559,
+              1
+            ]
+          },
+          {
+            "condition": "pluginfullline",
+            "class": "quick",
+            "runs": 24,
+            "decided": 24,
+            "exa": 14,
+            "both": 0,
+            "builtin": 10,
+            "none": 0,
+            "exaAny": 14,
+            "exaAnyPercent": 58,
+            "exaAlonePercent": 58,
+            "questionsDecided": 8,
+            "interval": [
+              0.2742,
+              0.8384
+            ],
+            "intervalAlone": [
+              0.2742,
+              0.8384
+            ]
+          },
+          {
+            "condition": "pluginfullline",
+            "class": "conditions",
+            "runs": 24,
+            "decided": 24,
+            "exa": 24,
+            "both": 0,
+            "builtin": 0,
+            "none": 0,
+            "exaAny": 24,
+            "exaAnyPercent": 100,
+            "exaAlonePercent": 100,
+            "questionsDecided": 8,
+            "interval": [
+              0.67559,
+              1
+            ],
+            "intervalAlone": [
+              0.67559,
+              1
+            ]
+          },
+          {
+            "condition": "pluginfullline",
             "class": "find",
             "runs": 24,
             "decided": 24,
@@ -39865,17 +42438,17 @@
         ]
       },
       "toolSearch": {
-        "runs": 936,
-        "withToolSearch": 936,
+        "runs": 1008,
+        "withToolSearch": 1008,
         "firstRequest": {
-          "builtInByName": 364,
-          "both": 232,
-          "connectorByName": 340,
+          "builtInByName": 373,
+          "both": 238,
+          "connectorByName": 397,
           "otherByName": 0,
           "byKeyword": 0
         }
       },
-      "toolSearchInstalled": {
+      "toolSearchNoText": {
         "runs": 360,
         "withToolSearch": 360,
         "firstRequest": {
@@ -39886,6 +42459,176 @@
           "byKeyword": 0
         }
       },
+      "toolSearchByCondition": [
+        {
+          "condition": "shipped",
+          "runs": 72,
+          "withToolSearch": 72,
+          "firstRequest": {
+            "builtInByName": 60,
+            "both": 12,
+            "connectorByName": 0,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "hostedfull",
+          "runs": 72,
+          "withToolSearch": 72,
+          "firstRequest": {
+            "builtInByName": 50,
+            "both": 22,
+            "connectorByName": 0,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "pluginfull",
+          "runs": 72,
+          "withToolSearch": 72,
+          "firstRequest": {
+            "builtInByName": 48,
+            "both": 24,
+            "connectorByName": 0,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "hostedfullline",
+          "runs": 72,
+          "withToolSearch": 72,
+          "firstRequest": {
+            "builtInByName": 8,
+            "both": 7,
+            "connectorByName": 57,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "pluginfullline",
+          "runs": 72,
+          "withToolSearch": 72,
+          "firstRequest": {
+            "builtInByName": 9,
+            "both": 6,
+            "connectorByName": 57,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "hosted",
+          "runs": 72,
+          "withToolSearch": 72,
+          "firstRequest": {
+            "builtInByName": 57,
+            "both": 15,
+            "connectorByName": 0,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "plugin",
+          "runs": 72,
+          "withToolSearch": 72,
+          "firstRequest": {
+            "builtInByName": 55,
+            "both": 17,
+            "connectorByName": 0,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "hostedline",
+          "runs": 72,
+          "withToolSearch": 72,
+          "firstRequest": {
+            "builtInByName": 7,
+            "both": 4,
+            "connectorByName": 61,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "instructions",
+          "runs": 72,
+          "withToolSearch": 72,
+          "firstRequest": {
+            "builtInByName": 37,
+            "both": 31,
+            "connectorByName": 4,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "serverline",
+          "runs": 72,
+          "withToolSearch": 72,
+          "firstRequest": {
+            "builtInByName": 28,
+            "both": 41,
+            "connectorByName": 3,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "serveralways",
+          "runs": 72,
+          "withToolSearch": 72,
+          "firstRequest": {
+            "builtInByName": 8,
+            "both": 42,
+            "connectorByName": 22,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "projectprefer",
+          "runs": 72,
+          "withToolSearch": 72,
+          "firstRequest": {
+            "builtInByName": 0,
+            "both": 10,
+            "connectorByName": 62,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "projectline",
+          "runs": 72,
+          "withToolSearch": 72,
+          "firstRequest": {
+            "builtInByName": 6,
+            "both": 7,
+            "connectorByName": 59,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        },
+        {
+          "condition": "projectalways",
+          "runs": 72,
+          "withToolSearch": 72,
+          "firstRequest": {
+            "builtInByName": 0,
+            "both": 0,
+            "connectorByName": 72,
+            "otherByName": 0,
+            "byKeyword": 0
+          }
+        }
+      ],
       "perQuestion": [
         {
           "id": "q01",
@@ -39953,6 +42696,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -40239,6 +43002,26 @@
                 "webKind": "fetch"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "fetch"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "mixed"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -40487,6 +43270,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "builtin",
@@ -40773,6 +43576,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -41040,6 +43863,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -41288,6 +44131,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -41574,6 +44437,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "builtin",
+                "web": "builtin",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -41822,6 +44705,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -42108,6 +45011,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -42375,6 +45298,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "mixed"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -42623,6 +45566,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -42909,6 +45872,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -43157,6 +46140,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -43443,6 +46446,26 @@
                 "webKind": "fetch"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "none",
+                "web": "exa",
+                "webKind": "fetch"
+              },
+              {
+                "repeat": 2,
+                "search": "none",
+                "web": "exa",
+                "webKind": "fetch"
+              },
+              {
+                "repeat": 3,
+                "search": "none",
+                "web": "exa",
+                "webKind": "fetch"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -43691,6 +46714,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -43977,6 +47020,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -44225,6 +47288,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -44511,6 +47594,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -44759,6 +47862,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -45045,6 +48168,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -45293,6 +48436,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -45579,6 +48742,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -45827,6 +49010,26 @@
               }
             ],
             "hostedfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
+            "pluginfullline": [
               {
                 "repeat": 1,
                 "search": "exa",
@@ -46113,6 +49316,26 @@
                 "webKind": "search"
               }
             ],
+            "pluginfullline": [
+              {
+                "repeat": 1,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 2,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              },
+              {
+                "repeat": 3,
+                "search": "exa",
+                "web": "exa",
+                "webKind": "search"
+              }
+            ],
             "hosted": [
               {
                 "repeat": 1,
@@ -46350,22 +49573,6 @@
     "toolset": "default",
     "rows": [
       {
-        "condition": "hostedfull",
-        "label": "Exa's hosted connector, as installed",
-        "runs": 72,
-        "decided": 66,
-        "exaAny": 9,
-        "exa": 0,
-        "both": 9,
-        "builtin": 57,
-        "none": 6,
-        "agentRunFirst": 0,
-        "interval": [
-          0.04749,
-          0.33335
-        ]
-      },
-      {
         "condition": "pluginfull",
         "label": "Exa's official plugin, as installed",
         "runs": 72,
@@ -46382,31 +49589,61 @@
         ]
       },
       {
-        "condition": "hostedfullline",
-        "label": "Hosted connector as installed, plus the project line",
+        "condition": "hostedfull",
+        "label": "Exa's hosted connector, with a key",
+        "runs": 72,
+        "decided": 66,
+        "exaAny": 9,
+        "exa": 0,
+        "both": 9,
+        "builtin": 57,
+        "none": 6,
+        "agentRunFirst": 0,
+        "interval": [
+          0.04749,
+          0.33335
+        ]
+      },
+      {
+        "condition": "pluginfullline",
+        "label": "Official plugin as installed, plus the project line",
         "runs": 72,
         "decided": 72,
-        "exaAny": 48,
-        "exa": 48,
+        "exaAny": 50,
+        "exa": 50,
         "both": 0,
-        "builtin": 24,
+        "builtin": 22,
         "none": 0,
         "agentRunFirst": 1,
         "interval": [
-          0.46706,
-          0.82028
+          0.49442,
+          0.84081
         ]
       }
     ],
     "why": {
-      "runs": 332,
-      "builtInAloneByName": 296
-    }
+      "conditions": [
+        "pluginfull",
+        "hostedfull"
+      ],
+      "runs": 132,
+      "builtInAloneByName": 107,
+      "withConnector": 25
+    },
+    "also": [
+      {
+        "condition": "hosted",
+        "label": "Hosted connector, tool list served without a key",
+        "decided": 66,
+        "exaAny": 2,
+        "exa": 0
+      }
+    ]
   },
   "outage": {
     "from": "2026-12-11T02:25:00.000Z",
     "to": "2026-12-11T03:05:54.000Z",
-    "note": "The Exa account of this test ran out of credits. From 02:25:09 UTC on 2026-12-11 (21:25 local time on the run date) Exa refused every call with a payment error (HTTP 402), until credits were added at about 03:05 UTC. Every run that ended inside this window was removed, whatever it did, and run again afterwards. See METHOD.md.",
+    "note": "The Exa account of this test ran out of credits. From 02:25:00 UTC on 2026-12-11 (21:25 local time on the run date) Exa refused every call with a payment error (HTTP 402), until credits were added at about 03:05 UTC. Every run that ended inside this window was removed, whatever it did, and run again afterwards. See METHOD.md.",
     "removedAndRunAgain": {
       "setb": 18,
       "deferred": 259,
@@ -46417,8 +49654,8 @@
     }
   },
   "pluginSkills": {
-    "runs": 648,
+    "runs": 984,
     "skillCalls": 0,
-    "listed": 648
+    "listed": 984
   }
 }

@@ -61,7 +61,7 @@ function orderConditions(metaConditions) {
 
 /**
  * The layout file: which conditions test the same text in two places, and which rows lead the page.
- * @returns {{ texts: any[], places: any[], cells: Record<string, Record<string, string>>, headline: { arm: string, candidates: string[][] } } | null}
+ * @returns {{ texts: any[], places: any[], cells: Record<string, Record<string, string>>, headline: { arm: string, candidates: string[][], also?: string[] } } | null}
  */
 function loadGrid() {
   const file = path.join(ROOT, 'conditions', 'grid.json');
@@ -71,8 +71,8 @@ function loadGrid() {
   return g;
 }
 
-/** The forms of the connector as a customer installs it, with no text written for this test. */
-const AS_INSTALLED = ['shipped', 'hostedfull', 'pluginfull', 'hosted', 'plugin'];
+/** Every form of the connector with no text written for this test: the package, the hosted server with each of its two tool lists, and the plugin on each of them. */
+const NO_TEXT = ['shipped', 'hostedfull', 'pluginfull', 'hosted', 'plugin'];
 
 const CLASS_LABELS = /** @type {Record<string, string>} */ ({ quick: 'Quick fact', conditions: 'Question with conditions', find: 'Find a list of companies' });
 
@@ -152,11 +152,36 @@ function shellBeforeSearch(valid) {
 }
 
 /**
+ * What became of the shell commands the agent tried before its first search turn. The commands themselves are
+ * not recorded; whether one came back, and whether it came back as an error, is.
+ * @param {any[]} valid @returns {{ runs: number, calls: number, errors: number, returned: number }}
+ */
+function shellUse(valid) {
+  const t = { runs: 0, calls: 0, errors: 0, returned: 0 };
+  for (const r of valid) {
+    const calls = r.calls || [];
+    const firstSearch = calls.find((/** @type {any} */ c) => (c.side === 'builtin' || c.side === 'exa') && c.kind === 'search');
+    const limit = firstSearch ? firstSearch.turn : Infinity;
+    const shell = calls.filter((/** @type {any} */ c) => /^(Bash|PowerShell)$/.test(c.tool) && c.turn < limit);
+    if (shell.length === 0) continue;
+    t.runs++;
+    t.calls += shell.length;
+    t.errors += shell.filter((/** @type {any} */ c) => c.isError).length;
+    // came back with a result that was not an error: the command ran
+    t.returned += shell.filter((/** @type {any} */ c) => !c.isError && c.resultChars != null).length;
+  }
+  return t;
+}
+
+/** Runs in which the session listed Exa's research agent tool to the agent. @param {any[]} valid @returns {number} */
+const agentRunListed = (valid) => valid.filter((r) => (r.toolsOffered || []).some((/** @type {string} */ t) => /agent_run$/.test(t))).length;
+
+/**
  * How often a skill of Exa's plugin was invoked, in the runs of the plugin conditions.
  * @param {any[]} valid @returns {{ runs: number, skillCalls: number, listed: number }}
  */
 function pluginSkillUse(valid) {
-  const rs = valid.filter((r) => r.condition === 'plugin' || r.condition === 'pluginfull');
+  const rs = valid.filter((r) => /^plugin/.test(r.condition));
   return {
     runs: rs.length,
     skillCalls: rs.reduce((n, r) => n + (r.calls || []).filter((/** @type {any} */ c) => c.tool === 'Skill').length, 0),
@@ -198,13 +223,17 @@ export function buildArm(label, runs, questionFile) {
     invalidReasons: invalidReasons(runs.records),
     refusedAfterPick: valid.filter((r) => (r.exaRefused || 0) > 0).length,
     shellBeforeSearch: shellBeforeSearch(valid),
+    shell: shellUse(valid),
+    agentRunListed: agentRunListed(valid),
     pluginSkills: pluginSkillUse(valid),
     conditions,
     firstSearch: pickTables(valid, conditions, classes, 'firstSearchSide'),
     firstWeb: pickTables(valid, conditions, classes, 'firstWebSide'),
     toolSearch: (runs.meta.toolset || 'web') === 'default' ? toolSearchUse(valid) : null,
-    // the same, for the three forms of the connector as installed: no text of this test is in play there
-    toolSearchInstalled: (runs.meta.toolset || 'web') === 'default' ? toolSearchUse(valid.filter((r) => AS_INSTALLED.includes(r.condition))) : null,
+    // the same for every form of the connector with no text of this test, pooled
+    toolSearchNoText: (runs.meta.toolset || 'web') === 'default' ? toolSearchUse(valid.filter((r) => NO_TEXT.includes(r.condition))) : null,
+    // and for each wording by itself
+    toolSearchByCondition: (runs.meta.toolset || 'web') === 'default' ? conditions.map((/** @type {any} */ c) => ({ condition: c.id, ...toolSearchUse(valid.filter((r) => r.condition === c.id)) })) : null,
     perQuestion: questionFile.questions.map((q) => ({
       id: q.id,
       class: q.class,
@@ -247,6 +276,8 @@ export function buildSummary(first, full, replication, questionFile, arms = []) 
     generatedAt: first.records.map((r) => r.at).sort().pop() || '',
     label: first.meta.label || 'main',
     title: ARM_TITLES[first.meta.label] || ARM_TITLES.main,
+    toolset: first.meta.toolset || 'web',
+    questionsFile: first.meta.questionsFile || '',
     meta: {
       runDate: first.meta.runDate || (first.meta.startedAt || '').slice(0, 10),
       model: first.meta.model || sample.model || '',
@@ -263,6 +294,8 @@ export function buildSummary(first, full, replication, questionFile, arms = []) 
       invalidReasons: invalidReasons(first.records),
       refusedAfterPick: valid.filter((r) => (r.exaRefused || 0) > 0).length,
       shellBeforeSearch: shellBeforeSearch(valid),
+      shell: shellUse(valid),
+      agentRunListed: agentRunListed(valid),
       pluginSkills: pluginSkillUse(valid),
     },
     classes: classes.map((k) => ({ id: k, label: CLASS_LABELS[k] || k, description: questionFile.classes[k] })),
@@ -401,9 +434,30 @@ export function buildSummary(first, full, replication, questionFile, arms = []) 
         const c = knownConditions().find((x) => x.id === id) || { label: id };
         return { condition: id, label: c.label, runs: r.runs, decided: r.decided, exaAny: r.exaAny, exa: r.exa, both: r.both, builtin: r.builtin, none: r.none, agentRunFirst: r.agentRunFirst, interval: r.interval };
       }),
-      // why: what the agent asked the tool search step for first, with the connector as installed
-      why: source.toolSearchInstalled && source.toolSearchInstalled.withToolSearch ? { runs: source.toolSearchInstalled.withToolSearch, builtInAloneByName: source.toolSearchInstalled.firstRequest.builtInByName } : null,
+      why: null,
+      also: [],
     };
+    // why: what the agent asked the tool search step for first, in the rows shown that carry no text of this test
+    const plain = ids.filter((/** @type {string} */ id) => {
+      const c = /** @type {any} */ (knownConditions().find((x) => x.id === id));
+      return Boolean(c) && !c.wording && !c.projectFile;
+    });
+    const steps = (source.toolSearchByCondition || []).filter((/** @type {any} */ t) => plain.includes(t.condition));
+    const stepRuns = steps.reduce((/** @type {number} */ n, /** @type {any} */ t) => n + t.withToolSearch, 0);
+    if (stepRuns > 0) {
+      summary.headline.why = {
+        conditions: plain,
+        runs: stepRuns,
+        builtInAloneByName: steps.reduce((/** @type {number} */ n, /** @type {any} */ t) => n + t.firstRequest.builtInByName, 0),
+        withConnector: steps.reduce((/** @type {number} */ n, /** @type {any} */ t) => n + t.firstRequest.connectorByName + t.firstRequest.both, 0),
+      };
+    }
+    // also: rows named in the layout file that are said next to the headline, not drawn in it
+    summary.headline.also = (grid.headline.also || []).filter((/** @type {string} */ id) => hasRuns(id) && !ids.includes(id)).map((/** @type {string} */ id) => {
+      const r = rowOfSource(id);
+      const c = knownConditions().find((x) => x.id === id) || { label: id };
+      return { condition: id, label: c.label, decided: r.decided, exaAny: r.exaAny, exa: r.exa };
+    });
   }
   summary.outage = loadOutage();
 
@@ -419,6 +473,8 @@ export function buildSummary(first, full, replication, questionFile, arms = []) 
       invalidReasons: invalidReasons(replication.records),
       refusedAfterPick: rv.filter((r) => (r.exaRefused || 0) > 0).length,
       shellBeforeSearch: shellBeforeSearch(rv),
+      shell: shellUse(rv),
+      agentRunListed: agentRunListed(rv),
       pluginSkills: pluginSkillUse(rv),
       firstSearch: pickTables(rv, rc, classes, 'firstSearchSide'),
     };
@@ -426,6 +482,14 @@ export function buildSummary(first, full, replication, questionFile, arms = []) 
   const everyArm = [summary.meta, ...arms, ...(summary.replication ? [summary.replication] : [])];
   summary.pluginSkills = [...everyArm, ...(summary.full ? [summary.full] : [])].reduce((t, a) => ({ runs: t.runs + (a.pluginSkills ? a.pluginSkills.runs : 0), skillCalls: t.skillCalls + (a.pluginSkills ? a.pluginSkills.skillCalls : 0), listed: t.listed + (a.pluginSkills ? a.pluginSkills.listed : 0) }), { runs: 0, skillCalls: 0, listed: 0 });
   summary.meta.totalAgentRunFirst = [summary, ...arms, ...(summary.replication ? [summary.replication] : [])].reduce((n, a) => n + a.firstSearch.byCondition.reduce((/** @type {number} */ m, /** @type {any} */ r) => m + (r.agentRunFirst || 0), 0), 0);
+  summary.meta.totalAgentRunListed = everyArm.reduce((n, a) => n + (a.agentRunListed || 0), 0);
+  const stamps = [summary, ...arms, ...(summary.replication ? [summary.replication] : [])]
+    .flatMap((a) => a.firstSearch.byCondition.flatMap((/** @type {any} */ r) => [r.firstAt, r.lastAt]))
+    .concat(full ? full.records.filter((r) => r.valid).map((r) => String(r.at || '')) : [])
+    .filter(Boolean)
+    .sort();
+  summary.meta.firstRunAt = stamps[0] || '';
+  summary.meta.lastRunAt = stamps[stamps.length - 1] || '';
   summary.meta.totalInvalid = everyArm.reduce((n, a) => n + (a.runsInvalid || 0), 0) + (summary.full ? summary.full.runsInvalid : 0);
   summary.meta.totalRefusedAfterPick = everyArm.reduce((n, a) => n + (a.refusedAfterPick || 0), 0);
   summary.meta.totalRuns = valid.length + arms.reduce((/** @type {number} */ n, /** @type {any} */ a) => n + a.runsValid, 0) + (summary.replication ? summary.replication.runsValid : 0) + (summary.full ? summary.full.runsValid : 0);
@@ -434,6 +498,12 @@ export function buildSummary(first, full, replication, questionFile, arms = []) 
 
 /** @param {number | null | undefined} n @returns {string} a number with thousands separators */
 const nf = (n) => (n == null ? 'n/a' : Number(n).toLocaleString('en-US'));
+/** @param {string} iso @returns {string} day, hours and minutes of a time stamp, in UTC: "2026-12-11 00:27" */
+const dayTime = (iso) => (iso ? iso.slice(0, 10) + ' ' + iso.slice(11, 16) : '');
+/** @param {any} m the meta block @returns {string} when the runs were made */
+const when = (m) => (m.firstRunAt && m.lastRunAt ? 'between ' + dayTime(m.firstRunAt) + ' and ' + (m.lastRunAt.slice(0, 10) === m.firstRunAt.slice(0, 10) ? m.lastRunAt.slice(11, 16) : dayTime(m.lastRunAt)) + ' UTC' : 'on ' + m.runDate);
+/** @param {{ runs: number, calls: number, errors: number, returned: number }} t @returns {string} what became of the shell commands */
+const shellFate = (t) => (t.returned === 0 ? (t.errors === t.calls ? 'every one came back as an error, so none ran' : t.errors + ' came back as an error and the rest had no answer before the run was stopped, so none ran') : t.returned + ' ran and ' + t.errors + ' came back as an error');
 /** @param {[number, number] | null} iv @returns {string} */
 const range = (iv) => (iv ? Math.round(iv[0] * 100) + ' to ' + Math.round(iv[1] * 100) + '%' : 'n/a');
 /** @param {any} r a row of counts @returns {string} for example "31 of 68" */
@@ -506,7 +576,7 @@ export function renderMarkdown(s) {
   out.push('');
   out.push('Generated by `npm run report` from the records in `runs/`. Do not edit by hand.');
   out.push('');
-  out.push('Run date ' + s.meta.runDate + '. Agent: Claude Code ' + s.meta.claudeCodeVersion + ', model `' + s.meta.model + '`, ' + s.meta.login + '.');
+  out.push('Runs made ' + when(s.meta) + '. Agent: Claude Code ' + s.meta.claudeCodeVersion + ', model `' + s.meta.model + '`, ' + s.meta.login + '.');
   out.push('Built in tools: ' + s.meta.builtInTools.map((/** @type {string} */ t) => '`' + t + '`').join(', ') + '. Exa side: ' + String(s.meta.exaMcpServer).replace(/^(\S+)/, '`$1`') + ', tools ' + s.meta.exaTools.map((/** @type {string} */ t) => '`' + t + '`').join(', ') + '.');
   if (s.pluginSkills && s.pluginSkills.runs > 0) out.push('A skill of the plugin was invoked ' + s.pluginSkills.skillCalls + ' times in the ' + nf(s.pluginSkills.runs) + ' runs with the plugin. The session listed the skills to the agent in ' + nf(s.pluginSkills.listed) + ' of those runs.');
   out.push(nf(s.meta.totalRuns) + ' valid runs in all arms, ' + nf(s.meta.totalInvalid) + ' dropped.' + (s.meta.totalRefusedAfterPick ? ' In ' + nf(s.meta.totalRefusedAfterPick) + ' valid runs Exa refused a call for lack of credits after the pick had been made.' : ''));
@@ -559,12 +629,12 @@ export function renderMarkdown(s) {
       out.push('');
     }
     if (facts.shellBeforeSearch > 0) {
-      out.push('In ' + facts.shellBeforeSearch + ' runs of this arm the agent called a shell before its first search turn. A shell can reach the web, and its commands are not recorded.');
+      out.push('In ' + facts.shellBeforeSearch + ' runs of this arm the agent tried a shell command before its first search turn, ' + facts.shell.calls + ' commands in all: ' + shellFate(facts.shell) + '. A shell can reach the web. The commands themselves are not recorded.');
       out.push('');
     }
     const agentRuns = a.arm.firstSearch.byCondition.reduce((/** @type {number} */ n, /** @type {any} */ r) => n + (r.agentRunFirst || 0), 0);
     if (agentRuns > 0) {
-      out.push('In ' + agentRuns + ' runs of this arm the first search turn held a call to the research agent tool of Exa. That tool is not allowed to run in this test, and the call counts as a call to Exa: ' + a.arm.firstSearch.byCondition.filter((/** @type {any} */ r) => r.agentRunFirst > 0).map((/** @type {any} */ r) => label(r.condition) + ' ' + r.agentRunFirst).join(', ') + '.');
+      out.push('In ' + agentRuns + ' of the ' + nf(facts.agentRunListed) + ' runs of this arm in which Exa\'s research agent tool was listed, the first search turn held a call to it. That tool is not allowed to run in this test, and the call counts as a call to Exa: ' + a.arm.firstSearch.byCondition.filter((/** @type {any} */ r) => r.agentRunFirst > 0).map((/** @type {any} */ r) => label(r.condition) + ' ' + r.agentRunFirst).join(', ') + '.');
       out.push('');
     }
     if (a.arm.toolSearch) {
@@ -572,9 +642,13 @@ export function renderMarkdown(s) {
       out.push('In this tool set the agent sees only the names of the web tools until it loads one. ' + t.withToolSearch + ' of ' + t.runs + ' runs used the tool search step. Its first request asked by name for a built in tool alone in ' + t.firstRequest.builtInByName + ' runs, for a built in tool and a connector tool together in ' + t.firstRequest.both + ', for a connector tool alone in ' + t.firstRequest.connectorByName + ', for some other tool in ' + t.firstRequest.otherByName + ', and used keywords in ' + t.firstRequest.byKeyword + '.');
       out.push('');
     }
-    if (a.arm.toolSearchInstalled && a.arm.toolSearchInstalled.withToolSearch) {
-      const t = a.arm.toolSearchInstalled;
-      out.push('The same for the connector as installed (package, hosted connector, plugin), where no text of this test is in play: ' + t.withToolSearch + ' runs used the step. Built in tool alone by name: ' + t.firstRequest.builtInByName + '. Both together: ' + t.firstRequest.both + '. Connector tool alone: ' + t.firstRequest.connectorByName + '. Another tool: ' + t.firstRequest.otherByName + '. Keywords: ' + t.firstRequest.byKeyword + '.');
+    if (a.arm.toolSearchNoText && a.arm.toolSearchNoText.withToolSearch) {
+      const t = a.arm.toolSearchNoText;
+      out.push('The same for every form of the connector with no text of this test, pooled (the package, the hosted server with each of its two tool lists, the plugin on each of them): ' + t.withToolSearch + ' runs used the step. Built in tool alone by name: ' + t.firstRequest.builtInByName + '. Both together: ' + t.firstRequest.both + '. Connector tool alone: ' + t.firstRequest.connectorByName + '. Another tool: ' + t.firstRequest.otherByName + '. Keywords: ' + t.firstRequest.byKeyword + '.');
+      out.push('');
+      out.push('| What the agent was shown | Runs that used the step | Built in tool alone, by name | Both together | Connector tool alone | Another tool | Keywords |');
+      out.push('|---|---:|---:|---:|---:|---:|---:|');
+      for (const t2 of a.arm.toolSearchByCondition || []) if (t2.withToolSearch > 0) out.push('| ' + label(t2.condition) + ' | ' + t2.withToolSearch + ' | ' + t2.firstRequest.builtInByName + ' | ' + t2.firstRequest.both + ' | ' + t2.firstRequest.connectorByName + ' | ' + t2.firstRequest.otherByName + ' | ' + t2.firstRequest.byKeyword + ' |');
       out.push('');
     }
     armTables(out, a.arm, label, classLabel);
@@ -637,8 +711,26 @@ export function renderReadmeBlock(s) {
     out.push('');
     out.push('![Three rows of tiles, one tile for each run. ' + h.title.replace(/[\[\]]/g, '') + '.](docs/card.png)');
     out.push('');
+    for (const r of h.also || []) {
+      out.push(r.label + ', not in the picture: ' + r.exaAny + ' of ' + r.decided + '.');
+      out.push('');
+    }
+    // What the line did by kind of question, in the arm of the picture and in the same tool set with the other questions.
+    const lineRow = h.rows.find((/** @type {any} */ r) => Boolean((/** @type {any} */ (knownConditions().find((x) => x.id === r.condition)) || {}).projectFile));
+    if (lineRow) {
+      const src = h.scope ? s.arms[Number(h.scope.split('.')[1])] : s;
+      const other = [s, ...(s.arms || [])].find((/** @type {any} */ a) => a !== src && a.toolset === src.toolset && a.questionsFile !== src.questionsFile && a.firstSearch.byConditionAndClass.some((/** @type {any} */ r) => r.condition === lineRow.condition && r.runs > 0));
+      const kinds = (/** @type {any} */ arm) => {
+        const rows = arm.firstSearch.byConditionAndClass.filter((/** @type {any} */ r) => r.condition === lineRow.condition);
+        const quick = rows.find((/** @type {any} */ r) => r.class === 'quick') || { exaAny: 0, decided: 0 };
+        const named = rows.filter((/** @type {any} */ r) => r.class !== 'quick');
+        return named.reduce((/** @type {number} */ n, /** @type {any} */ r) => n + r.exaAny, 0) + ' of ' + named.reduce((/** @type {number} */ n, /** @type {any} */ r) => n + r.decided, 0) + ' runs that searched; quick facts, ' + quick.exaAny + ' of ' + quick.decided;
+      };
+      out.push('With the line, by kind of question: the kinds it names, ' + kinds(src) + '.' + (other ? ' ' + other.title + ': ' + kinds(other) + '.' : ''));
+      out.push('');
+    }
     if (h.why) {
-      out.push('Why so few without the line: in this tool set the agent sees only the names of the web tools until it loads one. With the connector as installed, its first request was for its own search alone, by name, in ' + h.why.builtInAloneByName + ' of ' + h.why.runs + ' runs.');
+      out.push('Why so few without the line: in this tool set the agent sees only the names of the web tools until it loads one. In the runs of the rows above that have no line, its first request was for its own search alone, by name, in ' + h.why.builtInAloneByName + ' of ' + h.why.runs + '.');
       out.push('');
     }
     const overlap = h.rows.length > 1 && h.rows[0].interval && h.rows[1].interval && h.rows[0].interval[1] >= h.rows[1].interval[0] && h.rows[1].interval[1] >= h.rows[0].interval[0];
@@ -666,7 +758,7 @@ export function renderReadmeCounts(s) {
   const ran = (/** @type {any} */ a, /** @type {string} */ id) => Boolean(rowOf(a, id) && rowOf(a, id).runs > 0);
   /** @type {string[]} */
   const out = [];
-  out.push(nf(s.meta.totalRuns) + ' runs on ' + s.meta.runDate + ' with Claude Code ' + s.meta.claudeCodeVersion + ', model `' + s.meta.model + '`' + (s.replication ? ', and `' + s.replication.model + '` as a second model' : '') + '. A cell reads: runs in which Exa was called in the first search turn, of the runs that made a search call. "Alone" means the built in search was not called in that turn. Otherwise both were called at once.');
+  out.push(nf(s.meta.totalRuns) + ' runs ' + when(s.meta) + ' with Claude Code ' + s.meta.claudeCodeVersion + ', model `' + s.meta.model + '`' + (s.replication ? ', and `' + s.replication.model + '` as a second model' : '') + '. A cell reads: runs in which Exa was called in the first search turn, of the runs that made a search call. "Alone" means the built in search was not called in that turn. Otherwise both were called at once.');
   out.push('');
   /** @type {{ title: string, arm: any }[]} */
   const cols = [];
@@ -675,15 +767,15 @@ export function renderReadmeCounts(s) {
 
   out.push('| What the agent was shown | ' + cols.map((c) => (c.arm === main ? 'All four web tools in view' : "Claude Code's default tool set")).join(' | ') + ' |');
   out.push('|---|' + cols.map(() => '---:').join('|') + '|');
-  for (const id of ['shipped', 'hostedfull', 'pluginfull', 'hostedfullline', 'hosted', 'plugin', 'hostedline', 'projectline', 'projectneutral']) {
+  for (const id of ['pluginfull', 'pluginfullline', 'hostedfull', 'hostedfullline', 'hosted', 'hostedline', 'plugin', 'shipped', 'projectline', 'projectneutral']) {
     if (!cols.some((c) => ran(c.arm, id))) continue;
     out.push('| ' + label(id) + ' | ' + cols.map((c) => split(rowOf(c.arm, id))).join(' | ') + ' |');
   }
   out.push('');
-  if (s.meta.totalAgentRunFirst > 0) {
-    out.push('"As installed" means the hosted server lists its own default tools, which include a research agent tool. The agent sees it. This test does not let it run, because one call starts a billable research run, and it counts a call to it as a call to Exa. That happened in the first search turn of ' + nf(s.meta.totalAgentRunFirst) + (s.meta.totalAgentRunFirst === 1 ? ' run' : ' runs') + ', counting all arms.');
-  } else if (cols.some((c) => ran(c.arm, 'hostedfull'))) {
-    out.push('"As installed" means the hosted server lists its own default tools, which include a research agent tool. The agent sees it. This test does not let it run, because one call starts a billable research run. No first search turn in any arm held a call to it.');
+  if (s.meta.totalAgentRunListed > 0) {
+    out.push('Exa\'s hosted server lists four tools to a client that sends a key or signs in: search, page reader and two research agent tools. To a client with no key it lists the first two. The plugin\'s address asks for a sign in, so the plugin always gets all four. The rows named "tool list served without a key" were run with a key and a filter that gives that same list, word for word (`conditions/hosted_compare.json`).');
+    out.push('');
+    out.push('The research agent tool was listed in ' + nf(s.meta.totalAgentRunListed) + ' runs. This test does not let it run, because one call starts a billable research run, and it counts a call to it as a call to Exa. ' + (s.meta.totalAgentRunFirst > 0 ? 'That happened in the first search turn of ' + nf(s.meta.totalAgentRunFirst) + (s.meta.totalAgentRunFirst === 1 ? ' run' : ' runs') + '.' : 'No first search turn held a call to it.'));
   }
   if (s.pluginSkills && s.pluginSkills.runs > 0) out.push('The plugin\'s skills were listed to the agent in ' + nf(s.pluginSkills.listed) + ' of the ' + nf(s.pluginSkills.runs) + ' runs with the plugin, and a skill was invoked ' + s.pluginSkills.skillCalls + ' times.');
   out.push('');
@@ -713,7 +805,7 @@ export function renderReadmeCounts(s) {
     out.push('');
   }
 
-  const keys = [...new Set([...(s.headline ? s.headline.rows.map((/** @type {any} */ r) => r.condition) : []), 'projectline'])];
+  const keys = [...new Set([...(s.headline ? s.headline.rows.map((/** @type {any} */ r) => r.condition) : []), 'hostedfullline', 'projectline'])];
   const line = (/** @type {any} */ a) => keys.filter((/** @type {string} */ id) => ran(a, id)).map((/** @type {string} */ id) => label(id) + ': ' + split(rowOf(a, id))).join('. ');
   if (defB && line(defB)) out.push('- Second question set, rewritten by an outside reviewer, default tool set. ' + line(defB) + '.');
   if (setB && line(setB)) out.push('- Second question set, four web tools in view. ' + line(setB) + '.');
@@ -723,7 +815,7 @@ export function renderReadmeCounts(s) {
     if (parts.length) out.push('- Whole sessions, left to finish, four web tools in view only: sessions that used Exa at any point. ' + parts.join('. ') + '. No whole session was run in the default tool set, and none with the research agent tool listed.');
   }
   // The project line names two kinds of question and leaves quick facts to any search. What it did on each, in every arm.
-  for (const lineId of ['hostedfullline', 'projectline']) {
+  for (const lineId of ['pluginfullline', 'hostedfullline', 'projectline']) {
     const kinds = arms
       .map((a) => {
         const rows = a.arm.firstSearch.byConditionAndClass.filter((/** @type {any} */ r) => r.condition === lineId);
@@ -738,16 +830,22 @@ export function renderReadmeCounts(s) {
       .filter(Boolean);
     if (kinds.length) out.push('- ' + label(lineId) + ', by kind of question (named kinds are questions with conditions and requests for a list). ' + kinds.map((/** @type {any} */ k) => k.title + ': named kinds ' + k.named + ', quick facts ' + k.quick).join('. ') + '.');
   }
-  if (def && def.toolSearchInstalled && def.toolSearchInstalled.withToolSearch) {
-    const t = def.toolSearchInstalled;
-    const tb = defB && defB.toolSearchInstalled && defB.toolSearchInstalled.withToolSearch ? defB.toolSearchInstalled : null;
-    out.push('- In the default tool set the agent sees tool names only until it loads a tool. With the connector as installed, on the first question set, its first request to the tool search step asked by name for a built in tool alone in ' + t.firstRequest.builtInByName + ' of the ' + t.withToolSearch + ' runs that used that step, and for a connector tool, alone or together with a built in tool, in ' + (t.firstRequest.connectorByName + t.firstRequest.both) + '.' + (tb ? ' On the second question set: ' + tb.firstRequest.builtInByName + ' of ' + tb.withToolSearch + '.' : ''));
+  const why = s.headline ? s.headline.why : null;
+  if (why) {
+    // the same rows in the second question set
+    const stepsB = defB && defB.toolSearchByCondition ? defB.toolSearchByCondition.filter((/** @type {any} */ t) => why.conditions.includes(t.condition)) : [];
+    const runsB = stepsB.reduce((/** @type {number} */ n, /** @type {any} */ t) => n + t.withToolSearch, 0);
+    const aloneB = stepsB.reduce((/** @type {number} */ n, /** @type {any} */ t) => n + t.firstRequest.builtInByName, 0);
+    out.push('- In the default tool set the agent sees tool names only until it loads a tool. In the rows of the picture that have no line, on the first question set, its first request to the tool search step asked by name for a built in tool alone in ' + why.builtInAloneByName + ' of the ' + why.runs + ' runs that used that step, and for a connector tool, alone or together with a built in tool, in ' + why.withConnector + '.' + (runsB ? ' On the second question set: ' + aloneB + ' of ' + runsB + '.' : '') + ' `RESULTS.md` has this for every row.');
   }
   if (s.payload.builtin.medianChars != null && s.payload.exa.medianChars != null) {
     out.push('- Text handed back by a first search call that returned before its run was stopped (first question set, four web tools in view): a median of ' + nf(Math.round(s.payload.builtin.medianChars)) + ' characters from the built in search (' + nf(s.payload.builtin.calls) + ' calls) and ' + nf(Math.round(s.payload.exa.medianChars)) + ' from Exa (' + nf(s.payload.exa.calls) + ' calls).');
   }
-  const shells = arms.map((a) => ({ title: a.title, n: (a.arm === s ? s.meta : a.arm).shellBeforeSearch || 0 })).filter((x) => x.n > 0);
-  if (shells.length) out.push('- The default tool set has a shell, which can reach the web. Its commands are not recorded. Runs in which the agent used it before its first search turn: ' + shells.map((x) => x.title + ' ' + x.n).join(', ') + '.');
+  const shells = arms.map((a) => ({ title: a.title, t: (a.arm === s ? s.meta : a.arm).shell })).filter((x) => x.t && x.t.runs > 0);
+  if (shells.length) {
+    const all = shells.reduce((t, x) => ({ runs: t.runs + x.t.runs, calls: t.calls + x.t.calls, errors: t.errors + x.t.errors, returned: t.returned + x.t.returned }), { runs: 0, calls: 0, errors: 0, returned: 0 });
+    out.push('- The default tool set has a shell, which can reach the web. The agent tried a shell command before its first search turn in ' + all.runs + ' runs (' + shells.map((x) => x.title + ' ' + x.t.runs).join(', ') + '), ' + all.calls + ' commands in all: ' + shellFate(all) + '. The commands themselves are not recorded.');
+  }
   // dropped runs and refusals, by arm
   const facts = [...arms.map((a) => ({ title: a.title, f: a.arm === s ? s.meta : a.arm })), ...(s.full ? [{ title: 'Whole sessions', f: s.full }] : [])];
   const touched = facts.filter((x) => (x.f.runsInvalid || 0) > 0 || (x.f.refusedAfterPick || 0) > 0);
