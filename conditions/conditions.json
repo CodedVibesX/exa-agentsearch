@@ -7,7 +7,7 @@
   "conditions": [
     {
       "id": "shipped",
-      "label": "Exa's installable package as shipped",
+      "label": "Exa's installable package, as shipped",
       "server": "exa",
       "wording": null
     },
@@ -21,7 +21,7 @@
     },
     {
       "id": "plugin",
-      "label": "Exa's hosted connector plus the skills of Exa's official Claude Code plugin",
+      "label": "Hosted connector plus the skills of Exa's official plugin",
       "server": "exa",
       "wording": null,
       "hosted": true,
@@ -42,19 +42,19 @@
     },
     {
       "id": "when",
-      "label": "Description that says when to use it",
+      "label": "A description that says when to use it",
       "server": "exa",
       "wording": "conditions/wording_when.json"
     },
     {
       "id": "instructions",
-      "label": "Shipped wording plus our standing instructions",
+      "label": "Package plus standing instructions that say when",
       "server": "exa",
       "wording": "conditions/wording_instructions.json"
     },
     {
       "id": "projectline",
-      "label": "Package as shipped, plus one line in the project's CLAUDE.md",
+      "label": "Package plus one line in the project's CLAUDE.md",
       "server": "exa",
       "wording": null,
       "projectFile": "conditions/project_line.md"

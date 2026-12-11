@@ -91,7 +91,13 @@ export function countPicks(records, field) {
     if (r[field] === 'exa') cur.k++;
     perQ.set(r.questionId, cur);
   }
-  const boot = questionBootstrap([...perQ.values()]);
+  // When every question gave the same share (in practice: Exa never first, or always first), resampling
+  // whole questions has no spread and would print an interval of zero width. That would overstate what
+  // a few dozen questions can show, so the interval then counts each question once (Wilson).
+  const perQuestion = [...perQ.values()];
+  const shares = perQuestion.map((q) => q.k / q.n);
+  const allSame = shares.length > 0 && shares.every((x) => x === shares[0]);
+  const boot = allSame ? wilson(shares[0] * shares.length, shares.length) : questionBootstrap(perQuestion);
   const w = wilson(exa, decided);
   return {
     runs: records.length,
@@ -101,6 +107,7 @@ export function countPicks(records, field) {
     none,
     exaShare: decided ? round(exa / decided) : null,
     intervalByQuestion: boot ? [round(boot[0]), round(boot[1])] : null,
+    intervalMethod: !boot ? null : allSame ? 'each question counted once' : 'questions resampled',
     intervalWilson: decided ? [round(w[0]), round(w[1])] : null,
     questionsDecided: perQ.size,
   };

@@ -5,15 +5,20 @@
   "type": "module",
   "description": "A field test: when a Claude Code agent has its built in web search and Exa's connector side by side, which one does it call first?",
   "license": "MIT",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "check-key": "node scripts/check_key.mjs",
     "tools": "node src/probe_tools.mjs",
     "pick": "node src/runner.mjs",
     "report": "node src/report.mjs",
     "all": "node src/runner.mjs && node src/report.mjs",
-    "test": "node --test test/",
-    "typecheck": "tsc --noEmit -p jsconfig.json"
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "tsc --noEmit -p jsconfig.json",
+    "check-results": "node scripts/check_results.mjs",
+    "card": "node tools/make_card.mjs",
+    "check-page": "node tools/check_page.mjs"
   },
   "dependencies": {
     "exa-mcp-server": "3.5.1"

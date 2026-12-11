@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agentpick: which search tool does the agent reach for?</title>
+<meta name="description" content="A field test in Claude Code: a team installs Exa's connector, and the agent keeps calling its own built in search first. Which small changes move it?">
+<link rel="icon" href="data:,">
+<!-- SHARE CARD: card.png is made by tools/make_card.mjs. Social sites need an absolute address:
+     once the site address is known, replace "card.png" in og:image and twitter:image below
+     with the full address, for example https://codedvibesx.github.io/agentpick/card.png -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Two search tools, one agent. Which one does it reach for?">
+<meta property="og:description" content="A field test in Claude Code: a team installs Exa's connector, and the agent keeps calling its own built in search first. What moves it.">
+<meta property="og:image" content="card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Two search tools, one agent. Which one does it reach for?">
+<meta name="twitter:image" content="card.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@400&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to results</a>
+<main id="main">
+  <header class="hero">
+    <h1>Two search tools, one agent. Which one does it reach for?</h1>
+    <p class="lede">A team installs Exa's connector in Claude Code. The agent keeps calling its own built in search first. This field test counts how often, and which small changes move it: the connector's wording, its standing instructions, and one line in the team's own project file.</p>
+    <div id="strip" class="strip"></div>
+    <ul class="legend" aria-label="Tile colors">
+      <li><span class="tile exa" aria-hidden="true"></span>Exa first</li>
+      <li><span class="tile builtin" aria-hidden="true"></span>Built in first</li>
+      <li><span class="tile none" aria-hidden="true"></span>No search call</li>
+      <li data-side="missing"><span class="tile missing" aria-hidden="true"></span>No valid run yet</li>
+    </ul>
+    <p id="tilecap" class="tilecap"></p>
+  </header>
+
+  <section class="first" aria-label="All wordings">
+    <div id="headline" class="headline"></div>
+  </section>
+
+  <section id="full" aria-labelledby="h-full" hidden>
+    <h2 id="h-full">Full sessions</h2>
+    <div id="fullbody"></div>
+  </section>
+
+  <section aria-labelledby="h-tested">
+    <h2 id="h-tested">What was tested</h2>
+    <div id="tested" class="tested"></div>
+  </section>
+
+  <section aria-labelledby="h-kind">
+    <h2 id="h-kind">Results by kind of question</h2>
+    <p class="note">Counts are runs. A run that searched made at least one search call.</p>
+    <div id="byclass"></div>
+  </section>
+
+  <section aria-labelledby="h-every">
+    <h2 id="h-every">Every run</h2>
+    <p class="note">One row per question, one tile per wording and repeat. Nothing in it is an average.</p>
+    <div id="grid"></div>
+  </section>
+
+  <div id="arms"></div>
+
+  <section aria-labelledby="h-wordings">
+    <h2 id="h-wordings">The wordings</h2>
+    <p class="note">The built in tools never change. For each wording, these are the exact texts the agent was shown on Exa's side, and whether each text is Exa's own or was written for this test.</p>
+    <div id="wordings"></div>
+  </section>
+
+  <section id="replication" aria-labelledby="h-rep" hidden>
+    <h2 id="h-rep">Second model</h2>
+    <div id="repbody"></div>
+  </section>
+
+  <section aria-labelledby="h-limits">
+    <h2 id="h-limits">Limits</h2>
+    <ul class="limits">
+      <li>One client, Claude Code. One model family. One day of runs.</li>
+      <li>There are two question sets. The author's agent wrote the first. A reviewer from another vendor criticized it and rewrote it as the second. Both were fixed before their runs.</li>
+      <li>Repeats of one question are not independent, so the intervals resample whole questions.</li>
+      <li>The built in tool cannot be renamed or reworded. Only Exa's side changes.</li>
+      <li>The hosted connector is a newer version than the installable package. Those two differ in more than their instructions.</li>
+      <li>The project file line and our instructions were written for this test, and they say when to use Exa. Their effect is no surprise. The size of the effect is what was measured.</li>
+      <li>The runs used a subscription login, not an API key. Cost figures are list price equivalents.</li>
+      <li>This was built by directing AI agents, and one side of the test is a Claude agent. So nothing is graded by a model. The page counts tool calls only.</li>
+      <li>There is no claim about accuracy. For accuracy, see the <a href="https://www.vals.ai/benchmarks/web_search">Vals Web Search Index</a>.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="h-run">
+    <h2 id="h-run">Run it on your own questions</h2>
+    <ol class="steps">
+      <li><code>npm install</code></li>
+      <li>Put your Exa key in <code>.env</code></li>
+      <li><code>npm run check-key</code></li>
+      <li><code>node src/runner.mjs --questions your-questions.json --label mine</code></li>
+      <li><code>node src/report.mjs --first mine</code></li>
+    </ol>
+  </section>
+</main>
+<footer class="foot">
+  <p>Built by Larry, who directs AI agents to build.</p>
+  <p><a href="https://codedvibesx.github.io/">codedvibesx.github.io</a> <span aria-hidden="true">/</span> <a id="repo-link" href="#">Repository</a></p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

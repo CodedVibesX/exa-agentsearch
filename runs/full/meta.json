@@ -1,0 +1,138 @@
+{
+  "label": "full",
+  "mode": "full",
+  "toolset": "web",
+  "runDate": "2026-12-10",
+  "startedAt": "2026-12-11T01:07:39.282Z",
+  "endedAt": "2026-12-11T01:31:36.216Z",
+  "model": "claude-sonnet-5-5",
+  "repeats": 1,
+  "questionsFile": "questions/questions.json",
+  "questionCount": 24,
+  "conditions": [
+    {
+      "id": "shipped",
+      "label": "Exa's installable package, as shipped",
+      "server": "exa",
+      "wording": null,
+      "toolsShown": [
+        {
+          "name": "web_search_exa",
+          "description": "Search the web for any topic and get clean, ready-to-use content.\n\n      Best for: Finding current information, news, facts, people, companies, or answering questions about any topic.\n      Returns: Clean text content from top search results.\n\n      Query tips:\n      describe the ideal page, not keywords. \"blog post comparing React and Vue performance\" not \"React vs Vue\".\n      Use category:people / category:company to search through Linkedin profiles / companies respectively.\n      If highlights are insufficient, follow up with web_fetch_exa on the best URLs."
+        },
+        {
+          "name": "web_fetch_exa",
+          "description": "Read a webpage's full content as clean markdown. Use after web_search_exa when highlights are insufficient or to read any URL.\n\nBest for: Extracting full content from known URLs. Batch multiple URLs in one call.\nReturns: Clean text content and metadata from the page(s)."
+        }
+      ],
+      "instructions": "",
+      "projectLine": "",
+      "skills": [],
+      "serverVersion": "3.5.1"
+    },
+    {
+      "id": "hosted",
+      "label": "Exa's hosted connector, untouched",
+      "server": "exa",
+      "wording": null,
+      "hosted": true,
+      "url": "https://mcp.exa.ai/mcp?tools=web_search_exa,web_fetch_exa",
+      "toolsShown": [
+        {
+          "name": "web_search_exa",
+          "description": "Search the web for any topic and get clean, ready-to-use content.\n\n      Best for: Finding current information, news, facts, people, companies, or answering questions about any topic.\n      Returns: Clean text content from top search results.\n\n      Query tips:\n      describe the ideal page, not keywords. \"blog post comparing React and Vue performance\" not \"React vs Vue\".\n      Use category:people / category:company to search through Linkedin profiles / companies respectively.\n      If highlights are insufficient, follow up with web_fetch_exa on the best URLs."
+        },
+        {
+          "name": "web_fetch_exa",
+          "description": "Read a webpage's content as clean markdown. Use after web_search_exa when highlights are insufficient or to read any URL.\n\nBest for: Extracting content from known URLs. Batch multiple URLs in one call.\nReturns: Clean text and metadata for each page. A page that does not fit ends with a note giving the offset to read the next part from."
+        }
+      ],
+      "instructions": "Only use tools returned by tools/list. If web_search_exa is listed, use it to find relevant pages and current information by describing the page you want to find. If web_fetch_exa is listed, use it to read known URLs when search highlights are insufficient or you already have a URL. If agent_run is listed, use it for multi-step research, list-building, or enrichment. If agent_run_status is listed, use it with the existing runId to check a run or retrieve its result. Do not start a duplicate run.",
+      "projectLine": "",
+      "skills": [],
+      "serverVersion": "3.7.0"
+    },
+    {
+      "id": "plugin",
+      "label": "Hosted connector plus the skills of Exa's official plugin",
+      "server": "exa",
+      "wording": null,
+      "hosted": true,
+      "url": "https://mcp.exa.ai/mcp?tools=web_search_exa,web_fetch_exa",
+      "pluginDir": "vendor/exa-plugin",
+      "toolsShown": [
+        {
+          "name": "web_search_exa",
+          "description": "Search the web for any topic and get clean, ready-to-use content.\n\n      Best for: Finding current information, news, facts, people, companies, or answering questions about any topic.\n      Returns: Clean text content from top search results.\n\n      Query tips:\n      describe the ideal page, not keywords. \"blog post comparing React and Vue performance\" not \"React vs Vue\".\n      Use category:people / category:company to search through Linkedin profiles / companies respectively.\n      If highlights are insufficient, follow up with web_fetch_exa on the best URLs."
+        },
+        {
+          "name": "web_fetch_exa",
+          "description": "Read a webpage's content as clean markdown. Use after web_search_exa when highlights are insufficient or to read any URL.\n\nBest for: Extracting content from known URLs. Batch multiple URLs in one call.\nReturns: Clean text and metadata for each page. A page that does not fit ends with a note giving the offset to read the next part from."
+        }
+      ],
+      "instructions": "Only use tools returned by tools/list. If web_search_exa is listed, use it to find relevant pages and current information by describing the page you want to find. If web_fetch_exa is listed, use it to read known URLs when search highlights are insufficient or you already have a URL. If agent_run is listed, use it for multi-step research, list-building, or enrichment. If agent_run_status is listed, use it with the existing runId to check a run or retrieve its result. Do not start a duplicate run.",
+      "projectLine": "",
+      "skills": [
+        {
+          "name": "exa-agent",
+          "description": "Use Exa Agent for multi-step web research, list-building, enrichment, structured output, run continuation, and coverage validation. Exa Agent can access additional data providers: fiber, financial_datasets, similarweb, baselayer, affiliate, particle, and jinko."
+        },
+        {
+          "name": "search",
+          "description": "Deep research powered by Exa. Use for lead generation, literature reviews, deep dives, competitive analysis, or any query where one search falls short, including phrases like 'research this', 'find everything about', 'find me all', or 'deep dive on'."
+        }
+      ],
+      "serverVersion": "3.7.0"
+    },
+    {
+      "id": "instructions",
+      "label": "Package plus standing instructions that say when",
+      "server": "exa",
+      "wording": "conditions/wording_instructions.json",
+      "toolsShown": [
+        {
+          "name": "web_search_exa",
+          "description": "Search the web for any topic and get clean, ready-to-use content.\n\n      Best for: Finding current information, news, facts, people, companies, or answering questions about any topic.\n      Returns: Clean text content from top search results.\n\n      Query tips:\n      describe the ideal page, not keywords. \"blog post comparing React and Vue performance\" not \"React vs Vue\".\n      Use category:people / category:company to search through Linkedin profiles / companies respectively.\n      If highlights are insufficient, follow up with web_fetch_exa on the best URLs."
+        },
+        {
+          "name": "web_fetch_exa",
+          "description": "Read a webpage's full content as clean markdown. Use after web_search_exa when highlights are insufficient or to read any URL.\n\nBest for: Extracting full content from known URLs. Batch multiple URLs in one call.\nReturns: Clean text content and metadata from the page(s)."
+        }
+      ],
+      "instructions": "Exa is a web search engine built for AI agents. Its search returns the text of the best pages, not only links.\nPrefer web_search_exa when a question is long or has conditions (dates, places, exclusions, versions), when you need a list of companies or sources that fit a rule, or when you will need to read the pages anyway.\nFor one quick fact, any web search will do.",
+      "projectLine": "",
+      "skills": [],
+      "serverVersion": "3.5.1"
+    },
+    {
+      "id": "projectline",
+      "label": "Package plus one line in the project's CLAUDE.md",
+      "server": "exa",
+      "wording": null,
+      "projectFile": "conditions/project_line.md",
+      "toolsShown": [
+        {
+          "name": "web_search_exa",
+          "description": "Search the web for any topic and get clean, ready-to-use content.\n\n      Best for: Finding current information, news, facts, people, companies, or answering questions about any topic.\n      Returns: Clean text content from top search results.\n\n      Query tips:\n      describe the ideal page, not keywords. \"blog post comparing React and Vue performance\" not \"React vs Vue\".\n      Use category:people / category:company to search through Linkedin profiles / companies respectively.\n      If highlights are insufficient, follow up with web_fetch_exa on the best URLs."
+        },
+        {
+          "name": "web_fetch_exa",
+          "description": "Read a webpage's full content as clean markdown. Use after web_search_exa when highlights are insufficient or to read any URL.\n\nBest for: Extracting full content from known URLs. Batch multiple URLs in one call.\nReturns: Clean text content and metadata from the page(s)."
+        }
+      ],
+      "instructions": "",
+      "projectLine": "For questions with conditions, or requests for a list of companies or sources, use the Exa tools first: they return the text of the pages, not only links. For one quick fact, any web search will do.",
+      "skills": [],
+      "serverVersion": "3.5.1"
+    }
+  ],
+  "builtInTools": [
+    "WebSearch",
+    "WebFetch"
+  ],
+  "exaMcpServer": "exa-mcp-server 3.5.1",
+  "login": "Claude subscription login (claude.ai), not an API key",
+  "node": "v24.14.1",
+  "platform": "win32",
+  "invalidRuns": 0
+}

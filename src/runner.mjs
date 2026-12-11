@@ -392,7 +392,6 @@ async function main() {
 
   let finished = 0;
   let invalid = 0;
-  let firstUse = /** @type {number | null} */ (null);
   let lastUse = /** @type {number | null} */ (null);
   const total = jobs.length;
   console.log(total + ' runs planned: ' + questions.length + ' questions, ' + conditions.length + ' conditions, ' + repeats + ' repeats, model ' + model + ', mode ' + mode + ', toolset ' + toolset + ', ' + parallel + ' at a time. Already done: ' + done.size);
@@ -415,7 +414,6 @@ async function main() {
       const sources = answerSources(out.stream);
       const use = weeklyUse(out.stream);
       if (use !== null) {
-        if (firstUse === null) firstUse = use;
         lastUse = use;
       }
       const { answerUrls, ...publicPart } = parsed;
@@ -489,7 +487,6 @@ async function main() {
     login: 'Claude subscription login (claude.ai), not an API key',
     node: process.version,
     platform: process.platform,
-    weeklyUsageWindow: metaOnly && earlier && earlier.weeklyUsageWindow ? earlier.weeklyUsageWindow : { atStart: firstUse, atEnd: lastUse },
     invalidRuns: invalidTotal,
   };
   fs.writeFileSync(metaPath, JSON.stringify(meta, null, 2) + '\n');
