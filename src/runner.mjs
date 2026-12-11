@@ -3,12 +3,15 @@
 // that has the built in web tools and the Exa connector side by side, and records which one the agent calls.
 //
 // Usage: node src/runner.mjs [--questions file] [--conditions a,b] [--repeats 3] [--model name]
-//                            [--mode first|full] [--parallel 4] [--label name] [--only q01,q09]
+//                            [--mode first|full] [--toolset web|default] [--parallel 4] [--label name] [--only q01,q09]
 //                            [--budget 0.75] [--timeout 240]
 //
 // --mode first (the default) stops a session as soon as its first search call has returned. The first pick
 //   is all this mode measures, and it keeps a run to a few cents.
 // --mode full lets every session finish, to see the whole sequence of calls and which side the answer cites.
+// --toolset web (the default) gives the agent only the four web tools, all loaded from the start.
+// --toolset default gives it Claude Code's full default tool set, where the web tools sit behind a tool
+//   search step: the agent sees their names, and has to load a tool before it can read its description.
 //
 // Public output:  runs/<label>/records.jsonl and runs/<label>/meta.json (tool names, the agent's own queries,
 //                 sizes, timing, cost; nothing a search tool returned).
@@ -32,6 +35,7 @@ const conditionsFile = path.resolve(ROOT, 'conditions/conditions.json');
 const repeats = Number(arg('repeats', '3'));
 const model = arg('model', 'claude-sonnet-5-5');
 const mode = arg('mode', 'first') === 'full' ? 'full' : 'first';
+const toolset = arg('toolset', 'web') === 'default' ? 'default' : 'web';
 const parallel = Number(arg('parallel', '4'));
 const label = arg('label', 'main');
 const onlyIds = arg('only', '').split(',').filter(Boolean);
@@ -101,6 +105,13 @@ function proxyArgs(c) {
   return args;
 }
 
+/** @param {Condition} c @returns {string} the standing server instructions of a wording, or an empty string */
+function instructionsOf(c) {
+  if (!c.wording) return '';
+  const w = JSON.parse(fs.readFileSync(path.resolve(ROOT, c.wording), 'utf8'));
+  return typeof w.instructions === 'string' ? w.instructions : '';
+}
+
 /** @param {number} pid kills a process and its children */
 function killTree(pid) {
   if (process.platform === 'win32') execFile('taskkill', ['/pid', String(pid), '/T', '/F'], () => {});
@@ -133,7 +144,7 @@ function runOnce(q, c, shownTools) {
       '--setting-sources', 'local',
       '--strict-mcp-config',
       '--mcp-config', mcpConfig,
-      '--tools', BUILT_IN.join(','),
+      '--tools', toolset === 'default' ? 'default' : BUILT_IN.join(','),
       '--allowed-tools', ...allowed,
       '--output-format', 'stream-json',
       '--verbose',
@@ -265,11 +276,11 @@ async function main() {
   let firstUse = /** @type {number | null} */ (null);
   let lastUse = /** @type {number | null} */ (null);
   const total = jobs.length;
-  console.log(total + ' runs planned: ' + questions.length + ' questions, ' + conditions.length + ' conditions, ' + repeats + ' repeats, model ' + model + ', mode ' + mode + ', ' + parallel + ' at a time. Already done: ' + done.size);
+  console.log(total + ' runs planned: ' + questions.length + ' questions, ' + conditions.length + ' conditions, ' + repeats + ' repeats, model ' + model + ', mode ' + mode + ', toolset ' + toolset + ', ' + parallel + ' at a time. Already done: ' + done.size);
 
   /** @param {{ q: Question, c: Condition, rep: number }} job */
   async function work(job) {
-    const runId = [model.replace(/[^a-z0-9]+/gi, ''), mode, job.c.id, job.q.id, 'r' + job.rep].join('_');
+    const runId = [model.replace(/[^a-z0-9]+/gi, ''), mode, toolset, job.c.id, job.q.id, 'r' + job.rep].join('_');
     if (done.has(runId)) {
       finished++;
       return;
@@ -294,6 +305,7 @@ async function main() {
         attempt,
         at: new Date().toISOString(),
         mode,
+        toolset,
         questionId: job.q.id,
         questionClass: job.q.class,
         condition: job.c.id,
@@ -327,26 +339,41 @@ async function main() {
   }
   await Promise.all(Array.from({ length: Math.max(1, parallel) }, lane));
 
+  const metaPath = path.join(publicDir, 'meta.json');
+  /** @type {any} */
+  const earlier = fs.existsSync(metaPath) ? JSON.parse(fs.readFileSync(metaPath, 'utf8')) : null;
+  const nowConditions = conditions.map((c) => ({ ...c, toolsShown: shown[c.id], instructions: instructionsOf(c) }));
+  const mergedConditions = earlier && Array.isArray(earlier.conditions)
+    ? [...earlier.conditions.filter((/** @type {any} */ e) => !nowConditions.some((n) => n.id === e.id)), ...nowConditions]
+    : nowConditions;
+  const allRecords = fs.existsSync(recordsPath)
+    ? fs.readFileSync(recordsPath, 'utf8').split(/\r?\n/).filter((l) => l.trim()).map((l) => JSON.parse(l))
+    : [];
+  /** @type {Map<string, any>} */
+  const latestById = new Map();
+  for (const r of allRecords) latestById.set(r.runId, r);
+  const invalidTotal = [...latestById.values()].filter((r) => !r.valid).length;
   const meta = {
     label,
     mode,
-    runDate,
-    startedAt,
+    toolset,
+    runDate: earlier && earlier.runDate ? earlier.runDate : runDate,
+    startedAt: earlier && earlier.startedAt ? earlier.startedAt : startedAt,
     endedAt: new Date().toISOString(),
     model,
     repeats,
     questionsFile: path.relative(ROOT, questionsFile).replace(/\\/g, '/'),
     questionCount: questions.length,
-    conditions: conditions.map((c) => ({ ...c, toolsShown: shown[c.id] })),
-    builtInTools: BUILT_IN,
+    conditions: mergedConditions,
+    builtInTools: toolset === 'default' ? ['Claude Code default tool set'] : BUILT_IN,
     exaMcpServer: 'exa-mcp-server ' + officialServerVersion(),
     login: 'Claude subscription login (claude.ai), not an API key',
     node: process.version,
     platform: process.platform,
     weeklyUsageWindow: { atStart: firstUse, atEnd: lastUse },
-    invalidRuns: invalid,
+    invalidRuns: invalidTotal,
   };
-  fs.writeFileSync(path.join(publicDir, 'meta.json'), JSON.stringify(meta, null, 2) + '\n');
+  fs.writeFileSync(metaPath, JSON.stringify(meta, null, 2) + '\n');
   console.log('Finished. Records: ' + path.relative(ROOT, recordsPath) + '. Invalid runs: ' + invalid + '.');
 }
 

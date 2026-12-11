@@ -7,14 +7,15 @@
 // gives them. With no wording file it is a plain pass through that only supplies the API key.
 //
 // Usage: node src/proxy.mjs [--wording <file.json>]
-// Wording file: { "tools": { "<real tool name>": { "name": "<shown name>", "description": "<shown text>" } } }
+// Wording file: { "tools": { "<real tool name>": { "name": "<shown name>", "description": "<shown text>" } },
+//                 "instructions": "<optional standing instructions the server gives the agent>" }
 import fs from 'node:fs';
 import { spawn } from 'node:child_process';
 import { loadExaKey, officialServerPath } from './env.mjs';
 
 /**
  * @typedef {{ name?: string, description?: string }} Wording
- * @typedef {{ tools: Record<string, Wording> }} WordingFile
+ * @typedef {{ tools: Record<string, Wording>, instructions?: string }} WordingFile
  */
 
 /** @param {string[]} argv @returns {WordingFile} */
@@ -22,7 +23,10 @@ export function readWording(argv) {
   const i = argv.indexOf('--wording');
   if (i < 0 || !argv[i + 1]) return { tools: {} };
   const parsed = JSON.parse(fs.readFileSync(argv[i + 1], 'utf8'));
-  return { tools: parsed.tools || {} };
+  /** @type {WordingFile} */
+  const out = { tools: parsed.tools || {} };
+  if (typeof parsed.instructions === 'string') out.instructions = parsed.instructions;
+  return out;
 }
 
 /**
@@ -41,8 +45,15 @@ export function readOnly(argv) {
  * @param {Set<string|number>} listRequestIds ids of tools/list requests that are waiting for an answer
  * @param {WordingFile} wording
  * @param {string[] | null} [only] real tool names to keep, or null for all
+ * @param {Set<string|number> | null} [initRequestIds] ids of initialize requests that are waiting for an answer
  */
-export function rewriteFromServer(msg, listRequestIds, wording, only = null) {
+export function rewriteFromServer(msg, listRequestIds, wording, only = null, initRequestIds = null) {
+  if (msg && msg.id !== undefined && initRequestIds && initRequestIds.has(msg.id)) {
+    // The answer to "initialize" may carry standing instructions for the agent. A wording file can set them.
+    initRequestIds.delete(msg.id);
+    if (msg.result && typeof wording.instructions === 'string') msg.result = { ...msg.result, instructions: wording.instructions };
+    return msg;
+  }
   if (!msg || msg.id === undefined || !listRequestIds.has(msg.id)) return msg;
   listRequestIds.delete(msg.id);
   if (!msg.result || !Array.isArray(msg.result.tools)) return msg;
@@ -63,9 +74,11 @@ export function rewriteFromServer(msg, listRequestIds, wording, only = null) {
  * @param {any} msg a parsed JSON-RPC message from the client
  * @param {Set<string|number>} listRequestIds
  * @param {Record<string, string>} shownToReal map from a shown tool name back to the real one
+ * @param {Set<string|number> | null} [initRequestIds] collects the ids of initialize requests
  */
-export function rewriteFromClient(msg, listRequestIds, shownToReal) {
+export function rewriteFromClient(msg, listRequestIds, shownToReal, initRequestIds = null) {
   if (!msg) return msg;
+  if (msg.method === 'initialize' && msg.id !== undefined && initRequestIds) initRequestIds.add(msg.id);
   if (msg.method === 'tools/list' && msg.id !== undefined) listRequestIds.add(msg.id);
   if (msg.method === 'tools/call' && msg.params && typeof msg.params.name === 'string') {
     const real = shownToReal[msg.params.name];
@@ -106,6 +119,8 @@ function main() {
   const shownToReal = shownToRealMap(wording);
   /** @type {Set<string|number>} */
   const listRequestIds = new Set();
+  /** @type {Set<string|number>} */
+  const initRequestIds = new Set();
 
   const key = loadExaKey();
   const child = spawn(process.execPath, [officialServerPath()], {
@@ -116,7 +131,7 @@ function main() {
   onLines(process.stdin, (line) => {
     let out = line;
     try {
-      out = JSON.stringify(rewriteFromClient(JSON.parse(line), listRequestIds, shownToReal));
+      out = JSON.stringify(rewriteFromClient(JSON.parse(line), listRequestIds, shownToReal, initRequestIds));
     } catch {
       // not JSON: pass it through as it came
     }
@@ -125,7 +140,7 @@ function main() {
   onLines(child.stdout, (line) => {
     let out = line;
     try {
-      out = JSON.stringify(rewriteFromServer(JSON.parse(line), listRequestIds, wording, only));
+      out = JSON.stringify(rewriteFromServer(JSON.parse(line), listRequestIds, wording, only, initRequestIds));
     } catch {
       // not JSON: pass it through as it came
     }
