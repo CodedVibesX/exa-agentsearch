@@ -6,8 +6,9 @@ set -u
 P="${1:-8}"
 A="questions/questions.json"
 B="questions/questions_b.json"
-# The same three texts in two places each, plus a control for the project file itself.
-GRID="instructions,serverline,serveralways,projectprefer,projectline,projectalways"
+# The same three texts in two places each, and the project line next to Exa's hosted connector.
+# projectneutral, in two arms below, is a control for the project file itself.
+GRID="instructions,serverline,serveralways,projectprefer,projectline,projectalways,hostedline"
 
 # 1. First question set, four web tools loaded from the start.
 node src/runner.mjs --label main --questions "$A" --conditions "shipped,hosted,plugin,neutral,short,when,$GRID,projectneutral" --repeats 3 --parallel "$P"

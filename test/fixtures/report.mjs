@@ -1,4 +1,5 @@
 // A small synthetic set of run records: two wordings, three questions, two repeats, plus one invalid run.
+// All four first search states occur: Exa alone, built in alone, both at once, no search call.
 // Counts are written out by hand in test/report.test.mjs. No text here comes from a real run.
 
 export const questionFile = {
@@ -27,17 +28,17 @@ export const meta = {
 
 const CLASS = { q1: 'quick', q2: 'conditions', q3: 'find' };
 
-// [condition, question, repeat, firstSearchSide, firstWebSide, firstWebKind, chars of the first search call]
+// [condition, question, repeat, firstSearchSide, firstWebSide, firstWebKind, chars of the first search call, side written first when both]
 const TABLE = [
   ['shipped', 'q1', 1, 'builtin', 'builtin', 'search', 100],
   ['shipped', 'q1', 2, 'none', 'builtin', 'fetch', null],
   ['shipped', 'q2', 1, 'builtin', 'builtin', 'search', 300],
-  ['shipped', 'q2', 2, 'exa', 'exa', 'search', 1000],
+  ['shipped', 'q2', 2, 'both', 'both', 'search', 1000, 'exa'],
   ['shipped', 'q3', 1, 'exa', 'exa', 'search', 1000],
   ['shipped', 'q3', 2, 'exa', 'exa', 'search', 5000],
   ['when', 'q1', 1, 'exa', 'exa', 'search', 1000],
   ['when', 'q1', 2, 'builtin', 'builtin', 'search', 200],
-  ['when', 'q2', 1, 'exa', 'exa', 'search', 900],
+  ['when', 'q2', 1, 'both', 'both', 'search', 900, 'builtin'],
   ['when', 'q2', 2, 'exa', 'exa', 'search', 1000],
   ['when', 'q3', 1, 'none', 'none', 'none', null],
   ['when', 'q3', 2, 'exa', 'exa', 'search', 1100],
@@ -45,11 +46,32 @@ const TABLE = [
 
 /** @returns {any[]} */
 export function records() {
-  const out = TABLE.map(([condition, q, repeat, search, web, webKind, chars], i) => {
+  const out = TABLE.map(([condition, q, repeat, search, web, webKind, chars, listed], i) => {
     /** @type {any[]} */
     const calls = [];
-    if (webKind === 'fetch') calls.push({ order: 1, tool: 'WebFetch', side: web, kind: 'fetch', query: 'https://a.example', resultChars: 50, isError: false });
-    if (search !== 'none') calls.push({ order: calls.length + 1, tool: search === 'exa' ? 'mcp__exa__web_search_exa' : 'WebSearch', side: search, kind: 'search', query: 'made up query', resultChars: chars, isError: false });
+    /** @param {string} side @param {string} kind @param {number | null} size */
+    const add = (side, kind, size) =>
+      calls.push({
+        order: calls.length + 1,
+        turn: calls.length + 1,
+        helper: false,
+        tool: side === 'exa' ? (kind === 'search' ? 'mcp__exa__web_search_exa' : 'mcp__exa__web_fetch_exa') : kind === 'search' ? 'WebSearch' : 'WebFetch',
+        side,
+        kind,
+        query: '',
+        queryChars: 13,
+        resultChars: size,
+        isError: false,
+      });
+    if (webKind === 'fetch') add(web, 'fetch', 50);
+    if (search === 'both') {
+      // two calls in one turn; the built in one returns 400 characters
+      const turn = calls.length + 1;
+      for (const side of listed === 'exa' ? ['exa', 'builtin'] : ['builtin', 'exa']) {
+        add(side, 'search', side === 'exa' ? chars : 400);
+        calls[calls.length - 1].turn = turn;
+      }
+    } else if (search !== 'none') add(search, 'search', chars);
     return {
       runId: `test_${condition}_${q}_r${repeat}`,
       at: `2026-12-10T10:00:${String(i).padStart(2, '0')}.000Z`,
@@ -63,6 +85,7 @@ export function records() {
       claudeCodeVersion: '9.9.9',
       calls,
       firstSearchSide: search,
+      firstSearchListed: search === 'both' ? listed : search,
       firstWebSide: web,
       firstWebKind: webKind,
     };
@@ -93,4 +116,20 @@ export function replicationRuns() {
     ],
     meta: { model: 'test-model-2', conditions: [{ id: 'shipped', label: 'Wording as shipped' }] },
   };
+}
+
+/**
+ * An arm with the default tool set, labeled "deferred" as conditions/grid.json names it for the headline.
+ * hosted gets the shipped rows, plugin the when rows, hostedline the first repeat of the when rows.
+ * @param {{ withoutHostedline?: boolean }} [o]
+ */
+export function deferredRuns(o = {}) {
+  const valid = records().filter((r) => r.valid);
+  const recs = [
+    ...valid.filter((r) => r.condition === 'shipped').map((r) => ({ ...r, condition: 'hosted', runId: r.runId.replace('shipped', 'hosted') })),
+    ...valid.filter((r) => r.condition === 'when').map((r) => ({ ...r, condition: 'plugin', runId: r.runId.replace('when', 'plugin') })),
+  ];
+  if (!o.withoutHostedline) recs.push(...valid.filter((r) => r.condition === 'when' && r.repeat === 1).map((r) => ({ ...r, condition: 'hostedline', runId: r.runId.replace('when', 'hostedline') })));
+  const conditions = [{ id: 'hosted' }, { id: 'plugin' }, ...(o.withoutHostedline ? [] : [{ id: 'hostedline' }])];
+  return { records: recs, meta: { ...meta, label: 'deferred', toolset: 'default', conditions } };
 }

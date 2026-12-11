@@ -46,8 +46,14 @@ export function readOnly(argv) {
  * @param {WordingFile} wording
  * @param {string[] | null} [only] real tool names to keep, or null for all
  * @param {Set<string|number> | null} [initRequestIds] ids of initialize requests that are waiting for an answer
+ * @returns {any}
  */
 export function rewriteFromServer(msg, listRequestIds, wording, only = null, initRequestIds = null) {
+  // A batch is rewritten message by message.
+  if (Array.isArray(msg)) return msg.map((/** @type {any} */ m) => rewriteFromServer(m, listRequestIds, wording, only, initRequestIds));
+  // A message with a method is a request or a notice from the server, never an answer. It may reuse an id
+  // that one of the client's own requests is still waiting on, and must not be mistaken for that answer.
+  if (msg && typeof msg.method === 'string') return msg;
   if (msg && msg.id !== undefined && initRequestIds && initRequestIds.has(msg.id)) {
     // The answer to "initialize" may carry standing instructions for the agent. A wording file can set them.
     initRequestIds.delete(msg.id);
@@ -75,9 +81,11 @@ export function rewriteFromServer(msg, listRequestIds, wording, only = null, ini
  * @param {Set<string|number>} listRequestIds
  * @param {Record<string, string>} shownToReal map from a shown tool name back to the real one
  * @param {Set<string|number> | null} [initRequestIds] collects the ids of initialize requests
+ * @returns {any}
  */
 export function rewriteFromClient(msg, listRequestIds, shownToReal, initRequestIds = null) {
   if (!msg) return msg;
+  if (Array.isArray(msg)) return msg.map((/** @type {any} */ m) => rewriteFromClient(m, listRequestIds, shownToReal, initRequestIds));
   if (msg.method === 'initialize' && msg.id !== undefined && initRequestIds) initRequestIds.add(msg.id);
   if (msg.method === 'tools/list' && msg.id !== undefined) listRequestIds.add(msg.id);
   if (msg.method === 'tools/call' && msg.params && typeof msg.params.name === 'string') {

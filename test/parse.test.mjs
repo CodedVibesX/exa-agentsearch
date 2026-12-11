@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { classifyTool, parseRun, answerSources, urlsIn, normalizeUrl } from '../src/parse.mjs';
-import { init, assistant, assistantText, user, result, stream } from './fixtures/streams.mjs';
+import { init, assistant, assistantText, message, helperMessage, user, result, stream } from './fixtures/streams.mjs';
 
 const EXA = { exaServer: 'exa' };
 const S_EXA = 'mcp__exa__web_search_exa';
@@ -46,7 +46,9 @@ test('built in search first', () => {
   assert.deepEqual(r.searchCalls, { builtin: 1, exa: 1 });
   assert.deepEqual(r.fetchCalls, { builtin: 0, exa: 0 });
   assert.deepEqual(r.resultChars, { builtin: 10, exa: 3 });
-  assert.deepEqual(r.calls.map((c) => [c.order, c.query]), [[1, 'first query'], [2, 'second query']]);
+  assert.deepEqual(r.calls.map((c) => [c.order, c.turn, c.helper, c.query, c.queryChars]), [[1, 1, false, '', 'first query'.length], [2, 2, false, '', 'second query'.length]]);
+  assert.equal(r.firstSearchListed, 'builtin');
+  assert.equal(r.helperWebCalls, 0);
   assert.equal(r.model, 'test-model');
   assert.equal(r.claudeCodeVersion, '9.9.9');
   assert.equal(r.turns, 3);
@@ -83,7 +85,8 @@ test('a page read before any search: first web tool is a fetch, first search com
   assert.equal(r.firstWebKind, 'fetch');
   assert.equal(r.firstSearchSide, 'exa');
   assert.equal(r.sequence, 'Bf E');
-  assert.equal(r.calls[0].query, 'https://docs.example.org/page');
+  assert.equal(r.calls[0].query, '', 'the address sent to a page read is not kept');
+  assert.equal(r.calls[0].queryChars, 'https://docs.example.org/page'.length);
   assert.deepEqual(r.fetchCalls, { builtin: 1, exa: 0 });
 });
 
@@ -93,16 +96,102 @@ test('a page read and no search at all: first search side is none', () => {
   assert.equal(r.firstWebSide, 'exa');
   assert.equal(r.firstWebKind, 'fetch');
   assert.equal(r.sequence, 'Ef');
-  assert.equal(r.calls[0].query, 'https://a.example/1 https://a.example/2');
+  assert.equal(r.calls[0].query, '');
+  assert.equal(r.calls[0].queryChars, 'https://a.example/1 https://a.example/2'.length);
+  assert.equal(r.firstSearchListed, 'none');
 });
 
-test('two tool calls in one assistant message: the order inside the message decides', () => {
-  const exaThenBuiltin = parseRun(stream(init(), assistant({ id: '1', name: S_EXA }, { id: '2', name: 'WebSearch' }), result()), EXA);
-  assert.equal(exaThenBuiltin.firstSearchSide, 'exa');
-  assert.equal(exaThenBuiltin.sequence, 'E B');
-  const builtinThenExa = parseRun(stream(init(), assistant({ id: '1', name: 'WebSearch' }, { id: '2', name: S_EXA }), result()), EXA);
-  assert.equal(builtinThenExa.firstSearchSide, 'builtin');
-  assert.equal(builtinThenExa.sequence, 'B E');
+test('two search calls in one message: both at once, and the side written first is kept apart', () => {
+  for (const [a, b] of [[S_EXA, 'WebSearch'], ['WebSearch', S_EXA]]) {
+    // Claude Code prints each part of one message as its own assistant event, all with the same message id
+    const r = parseRun(stream(init(), ...message('msg_1', { id: '1', name: a, input: { query: 'q one' } }, { id: '2', name: b, input: { query: 'q two' } }), user({ id: '1', content: 'x' }, { id: '2', content: 'y' }), result()), EXA);
+    assert.equal(r.valid, true);
+    assert.equal(r.firstSearchSide, 'both', a + ' then ' + b);
+    assert.equal(r.firstWebSide, 'both');
+    assert.equal(r.firstWebKind, 'search');
+    assert.equal(r.firstSearchListed, a === S_EXA ? 'exa' : 'builtin');
+    assert.deepEqual(r.calls.map((c) => c.turn), [1, 1]);
+  }
+  // one event that holds two tool calls is one message too
+  const oneEvent = parseRun(stream(init(), assistant({ id: '1', name: 'WebSearch' }, { id: '2', name: S_EXA }), result()), EXA);
+  assert.equal(oneEvent.firstSearchSide, 'both');
+  assert.equal(oneEvent.firstSearchListed, 'builtin');
+  assert.equal(oneEvent.sequence, 'B E');
+});
+
+test('a search in one message and the other side in a later message: the first message decides', () => {
+  const builtinFirst = parseRun(stream(init(), ...message('m1', { id: '1', name: 'WebSearch' }), user({ id: '1', content: 'x' }), ...message('m2', { id: '2', name: S_EXA }), result()), EXA);
+  assert.equal(builtinFirst.firstSearchSide, 'builtin');
+  assert.equal(builtinFirst.firstSearchListed, 'builtin');
+  assert.deepEqual(builtinFirst.calls.map((c) => c.turn), [1, 2]);
+  const exaFirst = parseRun(stream(init(), ...message('m1', { id: '1', name: S_EXA }), user({ id: '1', content: 'x' }), ...message('m2', { id: '2', name: 'WebSearch' }), result()), EXA);
+  assert.equal(exaFirst.firstSearchSide, 'exa');
+  assert.equal(exaFirst.firstWebSide, 'exa');
+});
+
+test('a page read and a search in the same first web message: the first web kind is mixed', () => {
+  const r = parseRun(stream(init(), ...message('m1', { id: 'f', name: 'WebFetch', input: { url: 'https://a.example/p' } }, { id: 's', name: S_EXA, input: { query: 'q' } }), result()), EXA);
+  assert.equal(r.firstWebKind, 'mixed');
+  assert.equal(r.firstWebSide, 'both');
+  assert.equal(r.firstSearchSide, 'exa');
+  const sameSide = parseRun(stream(init(), ...message('m1', { id: 'f', name: F_EXA }, { id: 's', name: S_EXA }), result()), EXA);
+  assert.equal(sameSide.firstWebKind, 'mixed');
+  assert.equal(sameSide.firstWebSide, 'exa');
+});
+
+test('an assistant event without a message id is its own turn', () => {
+  const r = parseRun(stream(init(), assistant({ id: '1', name: 'WebSearch' }), assistant({ id: '2', name: S_EXA }), assistantText('done'), result()), EXA);
+  assert.deepEqual(r.calls.map((c) => c.turn), [1, 2]);
+  assert.equal(r.firstSearchSide, 'builtin');
+  // a message with an id, then one without, then the first id again: the id joins its own turn
+  const mixed = parseRun(stream(init(), ...message('m1', { id: '1', name: 'Bash' }), assistant({ id: '2', name: 'WebSearch' }), ...message('m1', { id: '3', name: S_EXA }), result()), EXA);
+  assert.deepEqual(mixed.calls.map((c) => c.turn), [1, 2, 1]);
+});
+
+test('no text sent to a web tool is kept, only its length; tool search requests and skill names are kept', () => {
+  // a made up company and a made up address, as a query could repeat them from an earlier result
+  const secret = 'Quillfeather Anvilworks, 4417 Marrowind Lane, Tessaly';
+  const url = 'https://quillfeather-anvilworks.example/4417-marrowind-lane';
+  const r = parseRun(
+    stream(
+      init(),
+      ...message('m1', { id: 't', name: 'ToolSearch', input: { query: 'select:WebSearch,mcp__exa__web_search_exa', max_results: 2 } }, { id: 'k', name: 'Skill', input: { skill: 'made-up-skill' } }),
+      ...message('m2', { id: 'b', name: 'WebSearch', input: { query: secret } }, { id: 'e', name: S_EXA, input: { query: secret, numResults: 5 } }),
+      ...message('m3', { id: 'f', name: 'WebFetch', input: { url, prompt: 'read' } }, { id: 'g', name: F_EXA, input: { urls: [url, url + '/2'] } }),
+      result(),
+    ),
+    EXA,
+  );
+  const json = JSON.stringify(r);
+  for (const needle of ['Quillfeather', 'Anvilworks', 'Marrowind', '4417', 'Tessaly', 'quillfeather']) assert.ok(!json.includes(needle), needle + ' must not be kept');
+  const byTool = Object.fromEntries(r.calls.map((c) => [c.tool, c]));
+  assert.equal(byTool.WebSearch.query, '');
+  assert.equal(byTool.WebSearch.queryChars, secret.length);
+  assert.equal(byTool[S_EXA].query, '');
+  assert.equal(byTool[S_EXA].queryChars, secret.length);
+  assert.equal(byTool.WebFetch.queryChars, url.length);
+  assert.equal(byTool[F_EXA].queryChars, (url + ' ' + url + '/2').length);
+  assert.equal(byTool.ToolSearch.query, 'select:WebSearch,mcp__exa__web_search_exa');
+  assert.equal(byTool.Skill.query, 'skill:made-up-skill');
+  for (const c of r.calls) if (c.side !== 'other') assert.equal(c.query, '', c.tool);
+});
+
+test('a web call made by a helper agent is marked as such', () => {
+  const r = parseRun(
+    stream(
+      init(),
+      ...message('m1', { id: 'task', name: 'Task', input: { prompt: 'look it up' } }),
+      ...helperMessage('h1', 'task', { id: 'hs', name: S_EXA, input: { query: 'q' } }),
+      user({ id: 'hs', content: 'abc' }),
+      ...helperMessage('h2', 'task', { id: 'hf', name: 'WebFetch', input: { url: 'https://a.example' } }),
+      ...message('m2', { id: 'b', name: 'WebSearch', input: { query: 'q' } }),
+      result(),
+    ),
+    EXA,
+  );
+  assert.deepEqual(r.calls.map((c) => [c.tool, c.helper]), [['Task', false], [S_EXA, true], ['WebFetch', true], ['WebSearch', false]]);
+  assert.equal(r.helperWebCalls, 2);
+  assert.equal(r.calls[1].resultChars, 3);
 });
 
 test('no web call at all', () => {
@@ -242,4 +331,60 @@ test('normalizeUrl: scheme, www, fragment, trailing slash, quotes and case', () 
   assert.equal(normalizeUrl('https://example.com/a/"}]'), 'example.com/a');
   assert.equal(normalizeUrl('https://example.com/a?b=1'), 'example.com/a?b=1');
   assert.equal(normalizeUrl('https://sub.www.example.com/'), 'sub.www.example.com');
+});
+
+const NO_CREDITS = 'web_search_exa error (402): You have exceeded your credits limit. Please top up.';
+
+test('a call refused for lack of credits after the pick: the run stays valid and the refusal is counted', () => {
+  const r = parseRun(
+    stream(init(), ...message('m1', { id: 'a', name: 'mcp__exa__web_search_exa', input: { query: 'made up' } }), user({ id: 'a', content: NO_CREDITS, isError: true })),
+    { exaServer: 'exa', stoppedEarly: true },
+  );
+  assert.equal(r.valid, true);
+  assert.equal(r.firstSearchSide, 'exa');
+  assert.equal(r.exaRefused, 1);
+  assert.equal(r.calls[0].refused, true);
+  assert.ok(!JSON.stringify(r).includes('exceeded your credits'), 'the text of the refusal is not kept');
+});
+
+test('a call refused for lack of credits before the first search turn makes the run invalid', () => {
+  const r = parseRun(
+    stream(
+      init(),
+      ...message('m1', { id: 'a', name: 'mcp__exa__web_fetch_exa', input: { urls: ['https://example.org/page'] } }),
+      user({ id: 'a', content: NO_CREDITS, isError: true }),
+      ...message('m2', { id: 'b', name: 'WebSearch', input: { query: 'made up' } }),
+      user({ id: 'b', content: 'made up result' }),
+    ),
+    { exaServer: 'exa', stoppedEarly: true },
+  );
+  assert.equal(r.valid, false);
+  assert.match(r.invalidReason, /refused for lack of credits before the first search turn/);
+});
+
+test('a refusal in a session that was left to finish makes the session invalid, an ordinary error does not', () => {
+  const events = (/** @type {string} */ text) =>
+    stream(
+      init(),
+      ...message('m1', { id: 'a', name: 'mcp__exa__web_search_exa', input: { query: 'made up' } }),
+      user({ id: 'a', content: text, isError: true }),
+      ...message('m2', { id: 'b', name: 'WebSearch', input: { query: 'made up' } }),
+      user({ id: 'b', content: 'made up result' }),
+      result(),
+    );
+  const refused = parseRun(events(NO_CREDITS), { exaServer: 'exa' });
+  assert.equal(refused.valid, false);
+  assert.match(refused.invalidReason, /refused for lack of credits during the session/);
+  const ordinary = parseRun(events('Error fetching URL(s): CRAWL_NOT_FOUND'), { exaServer: 'exa' });
+  assert.equal(ordinary.valid, true);
+  assert.equal(ordinary.exaRefused, 0);
+  assert.equal(ordinary.calls[0].isError, true);
+});
+
+test('a run that never searched and had a call refused is invalid', () => {
+  const r = parseRun(
+    stream(init(), ...message('m1', { id: 'a', name: 'mcp__exa__web_fetch_exa', input: { urls: ['https://example.org/page'] } }), user({ id: 'a', content: NO_CREDITS, isError: true }), result()),
+    { exaServer: 'exa' },
+  );
+  assert.equal(r.valid, false);
 });

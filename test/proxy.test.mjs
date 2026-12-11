@@ -128,3 +128,40 @@ test('readOnly and readWording: command line flags', () => {
   assert.deepEqual(readOnly(['--only', 'a, b,,c']), ['a', 'b', 'c']);
   assert.deepEqual(readWording([]), { tools: {} });
 });
+
+test('rewriteFromServer: a request from the server that reuses the id of a waiting tools/list is not taken for the answer', () => {
+  const wording = { tools: { web_search_exa: { name: 'find', description: 'new text' } } };
+  const waiting = new Set([1]);
+  const request = { jsonrpc: '2.0', id: 1, method: 'roots/list' };
+  assert.deepEqual(rewriteFromServer(structuredClone(request), waiting, wording), request);
+  assert.ok(waiting.has(1), 'the id still waits for its real answer');
+  const answer = rewriteFromServer({ jsonrpc: '2.0', id: 1, result: { tools: [{ name: 'web_search_exa', description: 'real' }] } }, waiting, wording);
+  assert.deepEqual(answer.result.tools, [{ name: 'find', description: 'new text' }]);
+  assert.equal(waiting.size, 0);
+});
+
+test('a batch is rewritten message by message, in both directions', () => {
+  const wording = { tools: { web_search_exa: { name: 'find', description: 'new text' } } };
+  const waiting = new Set();
+  const sent = rewriteFromClient(
+    [
+      { jsonrpc: '2.0', id: 7, method: 'tools/list' },
+      { jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'find', arguments: { query: 'x' } } },
+    ],
+    waiting,
+    shownToRealMap(wording),
+  );
+  assert.ok(Array.isArray(sent) && sent.length === 2);
+  assert.equal(sent[1].params.name, 'web_search_exa');
+  assert.ok(waiting.has(7));
+  const back = rewriteFromServer(
+    [
+      { jsonrpc: '2.0', id: 7, result: { tools: [{ name: 'web_search_exa', description: 'real' }] } },
+      { jsonrpc: '2.0', method: 'notifications/progress', params: {} },
+    ],
+    waiting,
+    wording,
+  );
+  assert.deepEqual(back[0].result.tools, [{ name: 'find', description: 'new text' }]);
+  assert.deepEqual(back[1], { jsonrpc: '2.0', method: 'notifications/progress', params: {} });
+});

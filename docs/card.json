@@ -1,1 +1,1 @@
-{"shows":[{"condition":"shipped","exa":0,"decided":66},{"condition":"plugin","exa":10,"decided":68},{"condition":"projectline","exa":48,"decided":70}]}
+{"scope":"arms.1","shows":[{"condition":"hosted","exaAny":2,"decided":66},{"condition":"plugin","exaAny":5,"decided":67},{"condition":"hostedline","exaAny":49,"decided":72}]}

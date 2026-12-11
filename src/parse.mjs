@@ -7,14 +7,14 @@
 /**
  * @typedef {'builtin' | 'exa' | 'other'} Side
  * @typedef {'builtin' | 'exa' | 'both' | 'none'} Pick
- * @typedef {{ order: number, turn: number, helper: boolean, tool: string, side: Side, kind: 'search' | 'fetch' | 'other', query: string, queryChars: number, resultChars: number | null, isError: boolean }} Call
+ * @typedef {{ order: number, turn: number, helper: boolean, tool: string, side: Side, kind: 'search' | 'fetch' | 'other', query: string, queryChars: number, resultChars: number | null, isError: boolean, refused: boolean }} Call
  * @typedef {{
  *   valid: boolean, invalidReason: string,
  *   model: string, claudeCodeVersion: string, toolsOffered: string[], exaConnected: boolean,
  *   calls: Call[], sequence: string, stoppedEarly: boolean,
  *   firstSearchSide: Pick, firstSearchListed: 'builtin' | 'exa' | 'none',
  *   firstWebSide: Pick, firstWebKind: 'search' | 'fetch' | 'mixed' | 'none',
- *   helperWebCalls: number,
+ *   helperWebCalls: number, exaRefused: number,
  *   sidesUsed: ('builtin' | 'exa')[],
  *   searchCalls: { builtin: number, exa: number }, fetchCalls: { builtin: number, exa: number },
  *   resultChars: { builtin: number, exa: number },
@@ -25,6 +25,9 @@
 
 /** A run in mode "first" is stopped after this many page reads when it never searches. */
 export const MAX_READS_BEFORE_STOP = 6;
+
+/** How a refusal for lack of credits reads in a tool result. */
+const REFUSED = /error \(402\)|exceeded your credits|credits limit|payment required/i;
 
 const BUILTIN_SEARCH = new Set(['WebSearch']);
 const BUILTIN_FETCH = new Set(['WebFetch']);
@@ -135,6 +138,7 @@ export function parseRun(streamText, opts) {
           queryChars: text.length,
           resultChars: null,
           isError: false,
+          refused: false,
         };
         calls.push(call);
         if (part.id) byId.set(part.id, call);
@@ -147,6 +151,8 @@ export function parseRun(streamText, opts) {
         if (!call) continue;
         call.resultChars = contentLength(part.content);
         call.isError = Boolean(part.is_error);
+        // A service can refuse a call because the account has no credits left (HTTP 402). Only that fact is kept.
+        call.refused = call.isError && REFUSED.test(typeof part.content === 'string' ? part.content : JSON.stringify(part.content));
       }
     }
   }
@@ -170,6 +176,14 @@ export function parseRun(streamText, opts) {
   const searches = web.filter((c) => c.kind === 'search');
   // A run that was stopped on purpose must have reached its first search call, or the cap on page reads.
   if (invalidReason === '' && stoppedEarly && searches.length === 0 && web.length < MAX_READS_BEFORE_STOP) invalidReason = 'stopped before any search call';
+  // A refused call teaches the agent that one side is down. A pick made after that is not a free pick, and a
+  // session that goes on after it is not a normal session. Such runs are dropped and counted.
+  const refused = web.filter((c) => c.refused);
+  if (invalidReason === '' && refused.length > 0) {
+    const firstSearchTurn = searches.length > 0 ? searches[0].turn : Infinity;
+    if (refused.some((c) => c.turn < firstSearchTurn)) invalidReason = 'a call was refused for lack of credits before the first search turn';
+    else if (!stoppedEarly) invalidReason = 'a call was refused for lack of credits during the session';
+  }
   // The first pick is read from the first turn that holds a search call: Exa alone, the built in tool alone,
   // or both at once. The order of two calls inside one turn is kept apart, as firstSearchListed.
   const first = searches[0];
@@ -207,6 +221,8 @@ export function parseRun(streamText, opts) {
     firstWebSide: pick(firstWebTurn),
     firstWebKind: webKinds.size === 0 ? 'none' : webKinds.size > 1 ? 'mixed' : /** @type {'search' | 'fetch'} */ ([...webKinds][0]),
     helperWebCalls: web.filter((c) => c.helper).length,
+    // calls refused for lack of credits; in a valid run they all came after the pick was made
+    exaRefused: refused.filter((c) => c.side === 'exa').length,
     sidesUsed,
     searchCalls: { builtin: sum('builtin', 'search'), exa: sum('exa', 'search') },
     fetchCalls: { builtin: sum('builtin', 'fetch'), exa: sum('exa', 'fetch') },

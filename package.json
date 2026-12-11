@@ -6,7 +6,7 @@
   "description": "A field test: when a Claude Code agent has its built in web search and Exa's connector side by side, which one does it call first?",
   "license": "MIT",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "check-key": "node scripts/check_key.mjs",

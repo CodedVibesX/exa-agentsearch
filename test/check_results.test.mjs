@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { meta, records } from './fixtures/report.mjs';
+import { meta, records, deferredRuns } from './fixtures/report.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let dir = '';
@@ -28,7 +28,8 @@ function edit(rel, change) {
 
 before(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agentpick-check-'));
-  for (const sub of ['src', 'scripts', 'questions']) fs.cpSync(path.join(REPO, sub), path.join(dir, sub), { recursive: true });
+  // the report reads conditions/grid.json, conditions/conditions.json and the texts the grid names
+  for (const sub of ['src', 'scripts', 'questions', 'conditions']) fs.cpSync(path.join(REPO, sub), path.join(dir, sub), { recursive: true });
   fs.copyFileSync(path.join(REPO, 'package.json'), path.join(dir, 'package.json'));
   const runs = path.join(dir, 'runs', 'synthetic');
   fs.mkdirSync(runs, { recursive: true });
@@ -62,17 +63,20 @@ test('check-results fails when a published file was edited by hand', () => {
 
 test('check-results fails when a number in the README block was edited by hand, or the block is gone', () => {
   const readme = fs.readFileSync(path.join(dir, 'README.md'), 'utf8');
-  assert.match(readme, /<!-- results:start -->\n(!\[[^\]]*\]\(docs\/card\.png\)\n\n)?\d+ runs on /);
-  const digit = /(\| )(\d+)( of \d+ \|)/;
-  assert.match(readme, digit);
-  let restore = edit('README.md', (s) => s.replace(digit, (_m, a, k, c) => a + (Number(k) + 1) + c));
-  let r = check();
-  restore();
-  assert.equal(r.code, 1);
-  assert.match(r.out, /results block in README\.md does not match/);
+  assert.match(readme, /<!-- results:start -->\n\*\*[^\n]*\*\*\n\n!\[[^\]]*\]\(docs\/card\.png\)\n\n\d+ runs on /);
+  // a table cell, the bold first line, and the count of runs
+  const edits = [/(\| )(\d+)( of \d+, \d+ alone \|)/, /(\*\*Runs in which[^*]*: )(\d+)( of \d+)/, /(<!-- results:start -->[\s\S]*?\n)(\d+)( runs on )/];
+  for (const digit of edits) {
+    assert.match(readme, digit);
+    const restore = edit('README.md', (s) => s.replace(digit, (_m, a, k, c) => a + (Number(k) + 1) + c));
+    const r = check();
+    restore();
+    assert.equal(r.code, 1, String(digit));
+    assert.match(r.out, /results block in README\.md does not match/);
+  }
 
-  restore = edit('README.md', (s) => s.replace('<!-- results:start -->', ''));
-  r = check();
+  let restore = edit('README.md', (s) => s.replace('<!-- results:start -->', ''));
+  let r = check();
   restore();
   assert.equal(r.code, 1);
   assert.match(r.out, /no generated results block/);
@@ -84,29 +88,59 @@ test('check-results fails when a number in the README block was edited by hand, 
   assert.equal(check().code, 0);
 });
 
-test('check-results fails when the share card shows other numbers than the records give', () => {
-  const summary = JSON.parse(fs.readFileSync(path.join(dir, 'results', 'summary.json'), 'utf8'));
-  const row = summary.firstSearch.byCondition[0];
+test('check-results fails when the share card shows other rows or numbers than the headline', () => {
+  // a headline arm, so the headline has three rows
+  const arm = path.join(dir, 'runs', 'deferred');
+  const runs = deferredRuns();
+  fs.mkdirSync(arm, { recursive: true });
+  fs.writeFileSync(path.join(arm, 'records.jsonl'), runs.records.map((r) => JSON.stringify(r)).join('\n') + '\n');
+  fs.writeFileSync(path.join(arm, 'meta.json'), JSON.stringify(runs.meta) + '\n');
   const png = path.join(dir, 'docs', 'card.png');
   const json = path.join(dir, 'docs', 'card.json');
-  fs.writeFileSync(png, 'not a real picture');
   try {
+    assert.equal(run('src/report.mjs', ['--first', 'synthetic']).code, 0);
+    assert.equal(check().code, 0);
+    const summary = JSON.parse(fs.readFileSync(path.join(dir, 'results', 'summary.json'), 'utf8'));
+    const rows = summary.headline.rows;
+    assert.equal(rows.length, 3);
+    assert.equal(summary.headline.scope, 'arms.0');
+    const shows = rows.map((/** @type {any} */ r) => ({ condition: r.condition, exaAny: r.exaAny, decided: r.decided }));
+    /** @param {any[]} list */
+    const card = (list) => fs.writeFileSync(json, JSON.stringify({ scope: summary.headline.scope, shows: list }) + '\n');
+
+    fs.writeFileSync(png, 'not a real picture');
     let r = check();
-    assert.equal(r.code, 1);
+    assert.equal(r.code, 1, 'a picture with no card file');
     assert.match(r.out, /card\.png has no readable docs\/card\.json/);
 
-    fs.writeFileSync(json, JSON.stringify({ shows: [{ condition: row.condition, exa: row.exa, decided: row.decided }] }) + '\n');
+    card(shows);
     r = check();
     assert.equal(r.code, 0, r.out);
 
-    fs.writeFileSync(json, JSON.stringify({ shows: [{ condition: row.condition, exa: row.exa + 1, decided: row.decided }] }) + '\n');
-    r = check();
-    assert.equal(r.code, 1);
-    assert.match(r.out, /share card docs\/card\.png shows/);
+    const bad = {
+      'wrong count': shows.map((x, i) => (i === 1 ? { ...x, exaAny: x.exaAny + 1 } : x)),
+      'wrong total': shows.map((x, i) => (i === 2 ? { ...x, decided: x.decided + 1 } : x)),
+      'wrong order': [shows[1], shows[0], shows[2]],
+      'one row too few': shows.slice(0, 2),
+      'one row too many': [...shows, shows[0]],
+      'the old shape': shows.map((x) => ({ condition: x.condition, exa: x.exaAny, decided: x.decided })),
+    };
+    for (const [name, list] of Object.entries(bad)) {
+      card(list);
+      r = check();
+      assert.equal(r.code, 1, name);
+      assert.match(r.out, /share card docs\/card\.png shows/, name);
+    }
+    // a card file but no picture is not checked
+    fs.rmSync(png);
+    card(bad['wrong count']);
+    assert.equal(check().code, 0);
   } finally {
     fs.rmSync(png, { force: true });
     fs.rmSync(json, { force: true });
+    fs.rmSync(arm, { recursive: true, force: true });
   }
+  assert.equal(run('src/report.mjs', ['--first', 'synthetic']).code, 0);
   assert.equal(check().code, 0);
 });
 

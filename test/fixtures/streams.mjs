@@ -20,6 +20,23 @@ export function assistant(...uses) {
   return { type: 'assistant', message: { content: uses.map((u) => ({ type: 'tool_use', id: u.id, name: u.name, input: u.input || {} })) } };
 }
 
+/**
+ * One message of the model as Claude Code prints it: one assistant event for each tool call, all with the same
+ * message id. Returns an array of events; spread it into stream().
+ * @param {string} messageId @param {...{ id: string, name: string, input?: any }} uses
+ */
+export function message(messageId, ...uses) {
+  return uses.map((u) => ({ type: 'assistant', message: { id: messageId, content: [{ type: 'tool_use', id: u.id, name: u.name, input: u.input || {} }] } }));
+}
+
+/**
+ * The same, for a message of a helper agent started by the main agent's tool call `parentId`.
+ * @param {string} messageId @param {string} parentId @param {...{ id: string, name: string, input?: any }} uses
+ */
+export function helperMessage(messageId, parentId, ...uses) {
+  return message(messageId, ...uses).map((e) => ({ ...e, parent_tool_use_id: parentId }));
+}
+
 /** @param {string} text */
 export function assistantText(text) {
   return { type: 'assistant', message: { content: [{ type: 'text', text }] } };

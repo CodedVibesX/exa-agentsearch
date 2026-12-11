@@ -82,10 +82,13 @@ if (!first) {
       shows = [];
     }
     if (shows.length === 0) problems.push('docs/card.png has no readable docs/card.json beside it. Run: node tools/make_card.mjs');
-    for (const x of shows) {
-      const r = summary.firstSearch.byCondition.find((/** @type {any} */ y) => y.condition === x.condition);
-      if (!r || r.exa !== x.exa || r.decided !== x.decided) problems.push('The share card docs/card.png shows ' + x.exa + ' of ' + x.decided + ' for ' + x.condition + ', and the records give ' + (r ? r.exa + ' of ' + r.decided : 'no such wording') + '. Run: node tools/make_card.mjs');
-    }
+    // The card shows the rows that lead the report (summary.headline): the same wordings, in the same order, with the same counts.
+    const want = summary.headline ? summary.headline.rows : [];
+    if (shows.length > 0 && shows.length !== want.length) problems.push('The share card docs/card.png shows ' + shows.length + ' rows, and the report leads with ' + want.length + '. Run: node tools/make_card.mjs');
+    shows.forEach((x, i) => {
+      const r = want[i];
+      if (!r || r.condition !== x.condition || r.exaAny !== x.exaAny || r.decided !== x.decided) problems.push('The share card docs/card.png shows ' + x.exaAny + ' of ' + x.decided + ' for ' + x.condition + ', and the records give ' + (r ? r.exaAny + ' of ' + r.decided + ' for ' + r.condition : 'no such row') + '. Run: node tools/make_card.mjs');
+    });
   }
 }
 

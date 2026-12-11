@@ -3,20 +3,29 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildSummary, renderMarkdown } from '../src/report.mjs';
-import { questionFile, meta, records, fullRuns, replicationRuns } from './fixtures/report.mjs';
+import { buildSummary, buildArm, renderMarkdown, renderReadmeBlock, allArms, ARM_TITLES } from '../src/report.mjs';
+import { questionFile, meta, records, fullRuns, replicationRuns, deferredRuns } from './fixtures/report.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const GRID = JSON.parse(fs.readFileSync(path.join(ROOT, 'conditions', 'grid.json'), 'utf8'));
+const KNOWN = JSON.parse(fs.readFileSync(path.join(ROOT, 'conditions', 'conditions.json'), 'utf8')).conditions;
+const labelOf = (id) => KNOWN.find((c) => c.id === id).label;
+const deferredArm = (o) => buildArm('deferred', deferredRuns(o), questionFile);
 
 const first = () => ({ records: records(), meta });
 
 /** @param {any[]} rows @param {string} cond @param {string} [cls] */
 const row = (rows, cond, cls) => rows.find((r) => r.condition === cond && (cls === undefined || r.class === cls));
 
-test('buildSummary: counts equal a hand count', () => {
+test('buildSummary: counts equal a hand count, with all four states', () => {
   const s = buildSummary(first(), null, null, questionFile);
   assert.equal(s.generatedAt, '2026-12-10T10:00:11.000Z');
+  assert.equal(s.label, 'test');
+  assert.equal(s.title, ARM_TITLES.main);
   assert.equal(s.meta.runsValid, 12);
   assert.equal(s.meta.runsInvalid, 1);
   assert.equal(s.meta.runsPlanned, 12);
+  assert.equal(s.meta.totalRuns, 12);
   assert.equal(s.meta.questionCount, 3);
   assert.equal(s.meta.repeats, 2);
   assert.equal(s.meta.model, 'test-model-1');
@@ -25,17 +34,32 @@ test('buildSummary: counts equal a hand count', () => {
   assert.deepEqual(s.conditions.map((c) => c.id), ['shipped', 'when']);
   assert.deepEqual(s.classes.map((c) => c.label), ['Quick fact', 'Question with conditions', 'Find a list of companies']);
 
-  const pick = (r) => [r.runs, r.none, r.builtin, r.exa, r.decided, r.exaShare];
-  assert.deepEqual(pick(row(s.firstSearch.byCondition, 'shipped')), [6, 1, 2, 3, 5, 0.6]);
-  assert.deepEqual(pick(row(s.firstSearch.byCondition, 'when')), [6, 1, 1, 4, 5, 0.8]);
-  assert.deepEqual(pick(row(s.firstWeb.byCondition, 'shipped')), [6, 0, 3, 3, 6, 0.5]);
-  assert.deepEqual(pick(row(s.firstWeb.byCondition, 'when')), [6, 1, 1, 4, 5, 0.8]);
+  // [runs, none, builtin, both, exa, decided, exaAny, exaAnyPercent, exaAlonePercent]
+  const pick = (r) => [r.runs, r.none, r.builtin, r.both, r.exa, r.decided, r.exaAny, r.exaAnyPercent, r.exaAlonePercent];
+  assert.deepEqual(pick(row(s.firstSearch.byCondition, 'shipped')), [6, 1, 2, 1, 2, 5, 3, 60, 40]);
+  assert.deepEqual(pick(row(s.firstSearch.byCondition, 'when')), [6, 1, 1, 1, 3, 5, 4, 80, 60]);
+  assert.equal(row(s.firstSearch.byCondition, 'shipped').bothExaListedFirst, 1);
+  assert.equal(row(s.firstSearch.byCondition, 'when').bothExaListedFirst, 0);
+  assert.equal(row(s.firstSearch.byCondition, 'shipped').questionsDecided, 3);
+  assert.deepEqual(pick(row(s.firstWeb.byCondition, 'shipped')), [6, 0, 3, 1, 2, 6, 3, 50, 33]);
+  assert.deepEqual(pick(row(s.firstWeb.byCondition, 'when')), [6, 1, 1, 1, 3, 5, 4, 80, 60]);
+  assert.equal(row(s.firstWeb.byCondition, 'shipped').bothExaListedFirst, undefined, 'the written first count belongs to search turns only');
   assert.equal(s.firstSearch.byConditionAndClass.length, 6);
-  assert.deepEqual(pick(row(s.firstSearch.byConditionAndClass, 'shipped', 'quick')), [2, 1, 1, 0, 1, 0]);
-  assert.deepEqual(pick(row(s.firstSearch.byConditionAndClass, 'shipped', 'find')), [2, 0, 0, 2, 2, 1]);
-  assert.deepEqual(pick(row(s.firstSearch.byConditionAndClass, 'when', 'find')), [2, 1, 0, 1, 1, 1]);
+  assert.deepEqual(pick(row(s.firstSearch.byConditionAndClass, 'shipped', 'quick')), [2, 1, 1, 0, 0, 1, 0, 0, 0]);
+  assert.deepEqual(pick(row(s.firstSearch.byConditionAndClass, 'shipped', 'conditions')), [2, 0, 1, 1, 0, 2, 1, 50, 0]);
+  assert.deepEqual(pick(row(s.firstSearch.byConditionAndClass, 'shipped', 'find')), [2, 0, 0, 0, 2, 2, 2, 100, 100]);
+  assert.deepEqual(pick(row(s.firstSearch.byConditionAndClass, 'when', 'find')), [2, 1, 0, 0, 1, 1, 1, 100, 100]);
 
-  assert.deepEqual(s.payload.builtin, { calls: 3, medianChars: 200 });
+  // every row agrees with a count made here from the records
+  const valid = records().filter((r) => r.valid);
+  for (const r of s.firstSearch.byCondition) {
+    const rs = valid.filter((x) => x.condition === r.condition);
+    for (const state of ['exa', 'both', 'builtin', 'none']) assert.equal(r[state], rs.filter((x) => x.firstSearchSide === state).length, r.condition + ' ' + state);
+    assert.equal(r.exaAny, r.exa + r.both);
+    assert.equal(r.decided, r.runs - r.none);
+  }
+
+  assert.deepEqual(s.payload.builtin, { calls: 5, medianChars: 300 });
   assert.deepEqual(s.payload.exa, { calls: 7, medianChars: 1000 });
 
   const q1 = s.perQuestion.find((q) => q.id === 'q1');
@@ -56,29 +80,127 @@ test('buildSummary: full sessions and a second model', () => {
   assert.deepEqual(s.full.calls, { builtinSearch: 2, exaSearch: 2, builtinFetch: 1, exaFetch: 1 });
   assert.deepEqual(s.full.byClass.find((r) => r.class === 'conditions'), { class: 'conditions', runs: 1, medianCalls: 4, medianSeconds: 30, medianCostUsd: 0.05 });
   assert.deepEqual(s.full.sequences.map((r) => r.questionId), ['q1', 'q2', 'q3']);
+  const fc = s.full.byCondition[0];
+  assert.equal(fc.condition, 'shipped');
+  assert.equal(fc.sessions, 3);
+  assert.equal(fc.sessionsUsingExa, 1);
+  assert.equal(fc.firstSearch.runs, 3);
   assert.equal(s.replication.model, 'test-model-2');
   assert.equal(s.replication.runsValid, 2);
   assert.equal(s.replication.runsInvalid, 1);
   const r = s.replication.firstSearch.byCondition[0];
-  assert.deepEqual([r.runs, r.exa, r.builtin, r.exaShare], [2, 1, 1, 0.5]);
+  assert.deepEqual([r.runs, r.exa, r.builtin, r.both, r.exaAnyPercent], [2, 1, 1, 0, 50]);
+  assert.equal(s.meta.totalRuns, 12 + 3 + 2);
 });
 
-test('renderMarkdown: the counts are in the text, and the optional sections follow the summary', () => {
+test('summary.headline: the arm and rows named in conditions/grid.json', () => {
+  assert.equal(GRID.headline.arm, 'deferred', 'this test is written for the deferred headline arm');
+  const setb = buildArm('setb', { records: records(), meta: { ...meta, toolset: 'web' } }, questionFile);
+  const s = buildSummary(first(), null, null, questionFile, [setb, deferredArm()]);
+  assert.equal(s.headline.scope, 'arms.1');
+  assert.equal(s.headline.title, ARM_TITLES.deferred);
+  assert.equal(s.headline.toolset, 'default');
+  assert.deepEqual(s.headline.rows.map((r) => r.condition), GRID.headline.rows);
+  const want = {
+    hosted: { runs: 6, decided: 5, exaAny: 3, exa: 2, both: 1, builtin: 2, none: 1 },
+    plugin: { runs: 6, decided: 5, exaAny: 4, exa: 3, both: 1, builtin: 1, none: 1 },
+    hostedline: { runs: 3, decided: 2, exaAny: 2, exa: 1, both: 1, builtin: 0, none: 1 },
+  };
+  for (const r of s.headline.rows) assert.deepEqual(r, { condition: r.condition, label: labelOf(r.condition), ...want[r.condition] });
+  assert.equal(s.meta.totalRuns, 12 + 12 + 15);
+});
+
+test('summary.headline: falls back when a headline row has no runs', () => {
+  const s = buildSummary(first(), null, null, questionFile, [deferredArm({ withoutHostedline: true })]);
+  assert.equal(s.headline.scope, 'arms.0');
+  assert.deepEqual(s.headline.rows.map((r) => r.condition), GRID.headline.fallbackRows.filter((id) => id === 'hosted'));
+  // without the headline arm, the main test leads, with the fallback rows it has
+  const plain = buildSummary(first(), null, null, questionFile);
+  assert.equal(plain.headline.scope, '');
+  assert.equal(plain.headline.toolset, 'web');
+  assert.deepEqual(plain.headline.rows.map((r) => [r.condition, r.exaAny, r.decided]), [['shipped', 3, 5]]);
+});
+
+test('summary.grid: present, with the texts read from their files', () => {
+  const s = buildSummary(first(), null, null, questionFile);
+  assert.ok(s.grid);
+  assert.deepEqual(s.grid.places, GRID.places);
+  assert.deepEqual(s.grid.cells, GRID.cells);
+  assert.deepEqual(s.grid.texts.map((t) => t.id), GRID.texts.map((t) => t.id));
+  for (const t of s.grid.texts) {
+    assert.ok(t.text.length > 20, t.id);
+    assert.equal(t.text, fs.readFileSync(path.join(ROOT, t.file), 'utf8').trim(), t.id);
+  }
+});
+
+test('allArms: the main test, then the extra arms in their order, then the second model', () => {
+  const setb = buildArm('setb', { records: records(), meta: { ...meta, toolset: 'web' } }, questionFile);
+  const s = buildSummary(first(), null, replicationRuns(), questionFile, [setb, deferredArm()]);
+  const list = allArms(s);
+  assert.deepEqual(list.map((a) => a.key), ['test', 'setb', 'deferred', 'replication']);
+  assert.equal(list[0].arm, s);
+  assert.equal(list[3].arm, s.replication);
+  assert.deepEqual(allArms(buildSummary(first(), null, null, questionFile)).map((a) => a.key), ['test']);
+});
+
+/** @param {string} text */
+function noBlanks(text, what) {
+  for (const bad of ['undefined', 'NaN', 'null']) assert.ok(!text.includes(bad), what + ' holds ' + bad);
+}
+
+/** @param {string} text checks every "k of n (p%)" in a text */
+function percentsAgree(text) {
+  const found = [...text.matchAll(/(\d+) of (\d+) \((\d+)%\)/g)];
+  assert.ok(found.length > 0);
+  for (const m of found) assert.equal(Number(m[3]), Math.round((100 * Number(m[1])) / Number(m[2])), m[0]);
+  return found.length;
+}
+
+test('renderMarkdown: one table per arm, the counts in the text, no blanks', () => {
   const plain = renderMarkdown(buildSummary(first(), null, null, questionFile));
-  assert.match(plain, /\| [^|]+ \| 6 \| 1 \| 2 \| 3 \| 60% \(3 of 5\) \|/);
-  assert.match(plain, /\| [^|]+ \| 6 \| 1 \| 1 \| 4 \| 80% \(4 of 5\) \|/);
-  assert.match(plain, /3 questions, 2 wordings, 2 repeats: 12 valid runs, 1 invalid\./);
-  assert.match(plain, /\| Built in WebSearch \| 3 \| 200 \|/);
-  assert.match(plain, /\| Exa search \| 7 \| 1000 \|/);
+  assert.match(plain, /\| [^|]+ \| 6 \| 1 \| 2 \| 1 \| 2 \| 3 of 5 \(60%\) \| \d+ to \d+% \|/);
+  assert.match(plain, /\| [^|]+ \| 6 \| 1 \| 1 \| 1 \| 3 \| 4 of 5 \(80%\) \| \d+ to \d+% \|/);
+  assert.match(plain, /3 questions, 2 wordings, 2 repeats, model `test-model-1`: 12 valid runs, 1 invalid\./);
+  assert.match(plain, /In the 2 runs where both were called at once, the Exa call was written first in 1\./);
+  assert.match(plain, /Built in search: median 300 over 5 calls\. Exa search: median 1,000 over 7 calls\./);
+  assert.match(plain, /^12 valid runs in all arms, 1 dropped\.$/m);
   assert.doesNotMatch(plain, /## Full sessions/);
   assert.doesNotMatch(plain, /## Second model/);
+  noBlanks(plain, 'RESULTS.md');
+  percentsAgree(plain);
 
-  const all = renderMarkdown(buildSummary(first(), fullRuns(), replicationRuns(), questionFile));
+  const setb = buildArm('setb', { records: records(), meta: { ...meta, toolset: 'web' } }, questionFile);
+  const s = buildSummary(first(), fullRuns(), replicationRuns(), questionFile, [setb, deferredArm()]);
+  const all = renderMarkdown(s);
+  const head = '| What the agent was shown | Runs | No search call | Built in alone | Both at once | Exa alone | Exa in the first search turn | 95% interval |';
+  assert.equal(all.split('\n').filter((l) => l === head).length, allArms(s).length);
+  for (const a of allArms(s)) assert.ok(all.includes('## ' + a.title + '\n'), a.title);
   assert.match(all, /## Full sessions/);
-  assert.match(all, /\| Both \| 1 \|/);
-  assert.match(all, /5 links\. Returned by the built in tools only: 2\. By Exa only: 1\. By both: 1\. By neither: 1\./);
-  assert.match(all, /## Second model/);
-  assert.match(all, /`test-model-2`: 2 valid runs\./);
+  assert.match(all, /5 links in all\. Returned by the built in tools only: 2\. By Exa only: 1\. By both: 1\. By neither: 1\./);
+  assert.match(all, /`test-model-2`: 2 valid runs, 1 invalid\./);
+  assert.match(all, /## The same text in two places/);
+  assert.match(all, /^44 valid runs in all arms, 4 dropped\.$/m);
+  noBlanks(all, 'RESULTS.md with every arm');
+  percentsAgree(all);
+});
+
+test('renderReadmeBlock: each headline count once in the bold first line, no blanks', () => {
+  const setb = buildArm('setb', { records: records(), meta: { ...meta, toolset: 'web' } }, questionFile);
+  const s = buildSummary(first(), fullRuns(), replicationRuns(), questionFile, [setb, deferredArm()]);
+  const block = renderReadmeBlock(s);
+  const lines = block.split('\n');
+  assert.match(lines[0], /^\*\*.*\*\*$/);
+  for (const r of s.headline.rows) {
+    const said = r.label + ': ' + r.exaAny + ' of ' + r.decided;
+    assert.equal(lines[0].split(said).length - 1, 1, said);
+  }
+  assert.equal([...lines[0].matchAll(/\d+ of \d+/g)].length, s.headline.rows.length);
+  noBlanks(block, 'README block');
+  assert.match(block, /^44 runs on 2026-12-10 /m);
+
+  const plain = renderReadmeBlock(buildSummary(first(), null, null, questionFile));
+  assert.match(plain.split('\n')[0], /: 3 of 5\.\*\*$/);
+  noBlanks(plain, 'README block of the main test alone');
 });
 
 /**
@@ -123,22 +245,21 @@ test(
   },
 );
 
-test('buildArm: an extra arm gets the same counts, and tool search use only for the default tool set', async () => {
-  const { buildArm } = await import('../src/report.mjs');
+test('buildArm: an extra arm gets the same counts, and tool search use only for the default tool set', () => {
   const web = buildArm('setb', { records: records(), meta: { ...meta, toolset: 'web' } }, questionFile);
   assert.equal(web.label, 'setb');
   assert.equal(web.runsValid, 12);
   assert.equal(web.runsInvalid, 1);
   assert.equal(web.toolSearch, null);
-  const pick = (r) => [r.runs, r.none, r.builtin, r.exa];
-  assert.deepEqual(pick(row(web.firstSearch.byCondition, 'shipped')), [6, 1, 2, 3]);
-  assert.deepEqual(pick(row(web.firstWeb.byCondition, 'when')), [6, 1, 1, 4]);
+  const pick = (r) => [r.runs, r.none, r.builtin, r.both, r.exa];
+  assert.deepEqual(pick(row(web.firstSearch.byCondition, 'shipped')), [6, 1, 2, 1, 2]);
+  assert.deepEqual(pick(row(web.firstWeb.byCondition, 'when')), [6, 1, 1, 1, 3]);
 
   const recs = records().filter((r) => r.valid).slice(0, 3);
   recs[0].calls = [{ tool: 'ToolSearch', query: 'select:WebSearch', side: 'other', kind: 'other' }];
   recs[1].calls = [{ tool: 'ToolSearch', query: 'select:mcp__exa__web_search_exa', side: 'other', kind: 'other' }];
   const def = buildArm('deferred', { records: recs, meta: { ...meta, toolset: 'default' } }, questionFile);
-  assert.deepEqual(def.toolSearch, { runs: 3, withToolSearch: 2, firstRequest: { builtInByName: 1, both: 0, connectorByName: 1, byKeyword: 0 } });
+  assert.deepEqual(def.toolSearch, { runs: 3, withToolSearch: 2, firstRequest: { builtInByName: 1, both: 0, connectorByName: 1, otherByName: 0, byKeyword: 0 } });
 });
 
 test('the README states the real number of different questions', () => {

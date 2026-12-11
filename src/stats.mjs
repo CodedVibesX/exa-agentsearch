@@ -2,13 +2,13 @@
 // Counting and intervals. Everything on the results page comes from these functions and the run records.
 
 /**
- * Wilson score interval for a share k of n at 95 percent.
+ * Wilson score interval for a share k of n at 95 percent. k may be a fraction.
  * @param {number} k @param {number} n @returns {[number, number]}
  */
 export function wilson(k, n) {
   if (n <= 0) return [0, 1];
   const z = 1.959964;
-  const p = k / n;
+  const p = Math.min(1, Math.max(0, k / n));
   const denom = 1 + (z * z) / n;
   const center = (p + (z * z) / (2 * n)) / denom;
   const half = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / denom;
@@ -16,46 +16,17 @@ export function wilson(k, n) {
 }
 
 /**
- * A small repeatable random number generator, so the resampling gives the same interval on every machine.
- * @param {number} seed @returns {() => number} numbers from 0 up to but not including 1
+ * The interval used for every share in this test. Repeats of one question are not independent: they
+ * mostly agree. So the share is kept as it is, and the size of the sample is the number of questions,
+ * not the number of runs. That is the cautious end: it treats repeats as adding nothing. One method for
+ * every row, no random numbers, and a wider interval than a count of runs would give.
+ * @param {number} share between 0 and 1 @param {number} questions how many questions the share rests on
+ * @returns {[number, number] | null}
  */
-export function seeded(seed) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/**
- * Interval for a share when runs of the same question are not independent: whole questions are drawn again
- * with replacement, and the share is recomputed each time. Returns the 2.5th and 97.5th percentile.
- * @param {{ k: number, n: number }[]} perQuestion successes and trials for each question
- * @param {number} [draws] @param {number} [seed]
- * @returns {[number, number] | null} null when there is nothing to resample
- */
-export function questionBootstrap(perQuestion, draws = 4000, seed = 20261210) {
-  const usable = perQuestion.filter((q) => q.n > 0);
-  if (usable.length === 0) return null;
-  const rand = seeded(seed);
-  /** @type {number[]} */
-  const shares = [];
-  for (let d = 0; d < draws; d++) {
-    let k = 0;
-    let n = 0;
-    for (let i = 0; i < usable.length; i++) {
-      const pick = usable[Math.floor(rand() * usable.length)];
-      k += pick.k;
-      n += pick.n;
-    }
-    if (n > 0) shares.push(k / n);
-  }
-  shares.sort((a, b) => a - b);
-  const at = (/** @type {number} */ p) => shares[Math.min(shares.length - 1, Math.max(0, Math.floor(p * shares.length)))];
-  return [at(0.025), at(0.975)];
+export function intervalByQuestion(share, questions) {
+  if (!(questions > 0) || !Number.isFinite(share)) return null;
+  const [lo, hi] = wilson(share * questions, questions);
+  return [round(lo), round(hi)];
 }
 
 /** @param {number[]} values @returns {number | null} */
@@ -73,42 +44,45 @@ export function round(x, digits = 3) {
 }
 
 /**
+ * A whole percent from two counts, rounded once.
+ * @param {number} k @param {number} n @returns {number | null}
+ */
+export function percent(k, n) {
+  return n > 0 ? Math.round((100 * k) / n) : null;
+}
+
+/**
  * Counts first picks in a set of run records.
+ * A pick is read from the first turn that holds a call: Exa alone, the built in tool alone, or both at once.
  * @param {any[]} records valid run records
  * @param {'firstSearchSide' | 'firstWebSide'} field
  */
 export function countPicks(records, field) {
-  const exa = records.filter((r) => r[field] === 'exa').length;
-  const builtin = records.filter((r) => r[field] === 'builtin').length;
-  const none = records.filter((r) => r[field] === 'none').length;
-  const decided = exa + builtin;
-  /** @type {Map<string, { k: number, n: number }>} */
-  const perQ = new Map();
-  for (const r of records) {
-    if (r[field] !== 'exa' && r[field] !== 'builtin') continue;
-    const cur = perQ.get(r.questionId) || { k: 0, n: 0 };
-    cur.n++;
-    if (r[field] === 'exa') cur.k++;
-    perQ.set(r.questionId, cur);
-  }
-  // When every question gave the same share (in practice: Exa never first, or always first), resampling
-  // whole questions has no spread and would print an interval of zero width. That would overstate what
-  // a few dozen questions can show, so the interval then counts each question once (Wilson).
-  const perQuestion = [...perQ.values()];
-  const shares = perQuestion.map((q) => q.k / q.n);
-  const allSame = shares.length > 0 && shares.every((x) => x === shares[0]);
-  const boot = allSame ? wilson(shares[0] * shares.length, shares.length) : questionBootstrap(perQuestion);
-  const w = wilson(exa, decided);
+  const count = (/** @type {string} */ v) => records.filter((r) => r[field] === v).length;
+  const exa = count('exa');
+  const both = count('both');
+  const builtin = count('builtin');
+  const none = count('none');
+  const decided = exa + both + builtin;
+  const exaAny = exa + both;
+  const questionsDecided = new Set(records.filter((r) => r[field] === 'exa' || r[field] === 'both' || r[field] === 'builtin').map((r) => r.questionId)).size;
   return {
     runs: records.length,
+    // runs that made at least one call of the kind counted
     decided,
+    // Exa was the only side called in the first turn
     exa,
+    // Exa and the built in tool were called in the same first turn
+    both,
+    // the built in tool was the only side called in the first turn
     builtin,
     none,
-    exaShare: decided ? round(exa / decided) : null,
-    intervalByQuestion: boot ? [round(boot[0]), round(boot[1])] : null,
-    intervalMethod: !boot ? null : allSame ? 'each question counted once' : 'questions resampled',
-    intervalWilson: decided ? [round(w[0]), round(w[1])] : null,
-    questionsDecided: perQ.size,
+    // Exa was called in the first turn, alone or next to the built in tool
+    exaAny,
+    exaAnyPercent: percent(exaAny, decided),
+    exaAlonePercent: percent(exa, decided),
+    questionsDecided,
+    interval: decided ? intervalByQuestion(exaAny / decided, questionsDecided) : null,
+    intervalAlone: decided ? intervalByQuestion(exa / decided, questionsDecided) : null,
   };
 }

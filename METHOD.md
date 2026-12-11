@@ -2,17 +2,17 @@
 
 ## The question
 
-A team installs a search connector for its coding agent. The agent already has a web search tool of its own. Which one does it call first? And which small change moves that: the connector's wording, the connector's standing instructions, or one line in the team's own project file?
+A team installs a search connector for its coding agent. The agent already has a web search tool of its own. In its first search turn, does it call the connector? And what moves that: the connector's wording, the connector's standing instructions, or a line in the team's own project file? Does it matter more what a text says, or who says it?
 
 This matters to anyone who sells a tool by usage. If the agent does not call the tool, the customer has installed it and gets nothing from it.
 
 ## The setup
 
 - **Agent.** Claude Code, run headless with `claude -p`. One fresh session per question, so nothing carries over from one question to the next. The question is the whole prompt. The system prompt is Claude Code's own.
-- **Clean room.** Each session starts in an empty folder with `--setting-sources local --strict-mcp-config`, so no personal settings, memory files, plugins or other connectors are loaded.
+- **Clean room.** Each session starts in an empty folder with `--strict-mcp-config`, so no plugins and no other connectors are loaded, and with `--setting-sources local`, so no personal settings or memory files are read. Conditions that put a file into the project use `--setting-sources project,local` instead, so that Claude Code reads the `CLAUDE.md` in the working folder, and a work root outside the home folder, so that no personal file above it is in view. The control condition `projectneutral` runs with exactly those settings and an unrelated line.
 - **Built in side.** Claude Code's `WebSearch` and `WebFetch`, unchanged.
 - **Exa side.** Exa's connector with its two default tools, `web_search_exa` and `web_fetch_exa`. Two forms are tested: the installable package `exa-mcp-server` at the version pinned in `package.json`, and Exa's hosted server at `https://mcp.exa.ai/mcp`, asked for the same two tools through its own `tools` setting in the address. No text of the hosted server is changed.
-- **Nothing else can reach the web.** In the main test `--tools WebSearch,WebFetch` removes the shell, the file tools and the helper agents.
+- **Nothing else can reach the web.** With the four web tools in view, `--tools WebSearch,WebFetch` removes the shell, the file tools and the helper agents.
 
 ## The conditions
 
@@ -25,67 +25,89 @@ Each condition changes one thing the agent is shown. Search behavior, parameters
 | `plugin` | The hosted server plus the two skills of Exa's official Claude Code plugin, which is the setup Exa's docs recommend for Claude Code | Exa |
 | `neutral` | Plain names and one plain line, no brand and no tips | this test |
 | `short` | Exa's names with one line | this test |
-| `when` | Exa's names, with a description that says when this tool is the better pick and when any search will do | this test |
-| `instructions` | The package as shipped, plus standing server instructions that say when to use it | this test |
-| `projectline` | The package as shipped, plus one line in a `CLAUDE.md` file in the working folder | this test |
+| `when` | Exa's names, with a tool description that says when this tool is the better pick and when any search will do | this test |
+| `instructions` | The package, plus standing instructions with the text "prefer Exa when" | this test |
+| `serverline` | The package, plus standing instructions with the text "use Exa first when" | this test |
+| `serveralways` | The package, plus standing instructions with the text "use Exa first, always" | this test |
+| `projectprefer` | The package as shipped, plus the text "prefer Exa when" in a `CLAUDE.md` file in the working folder | this test |
+| `projectline` | The package as shipped, plus the text "use Exa first when" in `CLAUDE.md` | this test |
+| `projectalways` | The package as shipped, plus the text "use Exa first, always" in `CLAUDE.md` | this test |
+| `hostedline` | Exa's hosted server, untouched, plus the text "use Exa first when" in `CLAUDE.md` | Exa, and this test for the line |
+| `projectneutral` | The package as shipped, plus an unrelated line in `CLAUDE.md` | this test |
 
 Standing instructions are the `instructions` field a server may return when a client connects. Claude Code puts them in front of the agent for the whole session.
 
-The official plugin is fetched by `scripts/fetch_plugin.sh` at the commit the official plugin directory pointed to on the run date, and is not copied into this repository. Its own connector entry needs a browser sign in, which a headless run cannot do. So the hosted connector is attached with an API key instead, and the plugin's skills are loaded untouched. For this condition the `Skill` tool is switched on, because skills need it. Helper agents stay off in the four tool set and are available, as always, in the default tool set.
+**The same text in two places.** Three texts are each used word for word in two places: in the connector's standing instructions, which Exa controls, and in the project's `CLAUDE.md`, which the customer controls. The texts are `conditions/wording_instructions.json` ("prefer Exa when"), `conditions/project_line.md` ("use Exa first when") and `conditions/project_always.md` ("use Exa first, always"). `conditions/grid.json` lists which condition is which cell. This separates what a text says from where it sits.
+
+**Conditions added after the first results.** The first eight conditions were fixed before any run. `serverline`, `serveralways`, `projectprefer`, `projectalways`, `projectneutral` and `hostedline` were added after a review of the first results, because that review showed that the first design could not tell the wording of a text from its place. Each was committed before its runs.
+
+The official plugin is fetched by `scripts/fetch_plugin.sh` at the commit the official plugin directory pointed to on the run date, and is not copied into this repository. Its own connector entry needs a browser sign in, which a headless run cannot do. So the hosted connector is attached with an API key instead, and the plugin's skills are loaded untouched. For this condition the `Skill` tool is switched on, because skills need it.
 
 ## Two tool sets
 
-- **Four web tools, loaded from the start** (`--tools WebSearch,WebFetch`). The agent can read every name and description before it picks.
-- **Claude Code's full default tool set** (`--toolset default`). Here the web tools, built in and connector alike, sit behind a tool search step. The agent sees their names and has to load a tool before it can read its description. Standing instructions and project files are still in view.
+- **Claude Code's default tool set** (`--toolset default`). The web tools, built in and connector alike, sit behind a tool search step. The agent sees their names and has to load a tool before it can read its description. Standing instructions and project files are in view from the start. This is the setting a customer runs, and the one the results lead with. In this tool set, as run here, the session lists no built in page reader, so the built in side has a search tool only.
+- **All four web tools in view** (`--tools WebSearch,WebFetch`). The agent can read every name and description before it picks. This is the setting where the wording of a tool description can matter at all.
 
 ## Two question sets
 
 - **Set A** (`questions/questions.json`): 24 questions in three kinds: a quick fact, a question with conditions, and a request to find a list of companies. Written by the agent that built this test. Fixed and committed before the first run.
-- **Set B** (`questions/questions_b.json`): a reviewer from another vendor read Set A and criticized it: too many questions open with the word "Find", several quick facts can be answered from memory, and some lists have no end. Its notes are in `questions/review_of_set_a.json`. The review arrived after the first run had started, so Set A was left as it was and the reviewer's own rewrites became Set B, fixed and committed before its run. The reviewer rewrote 22 of the 24 questions and left two as they were, so the two sets hold 46 different questions.
+- **Set B** (`questions/questions_b.json`): a reviewer from another vendor read Set A and criticized it: too many questions open with the word "Find", several quick facts can be answered from memory, and some lists have no end. Its notes are in `questions/review_of_set_a.json`. The review arrived after the first run had started, so Set A was left as it was and the reviewer's own rewrites became Set B, fixed and committed before its run. The reviewer rewrote 22 of the 24 questions and left two as they were, so the two sets hold 46 different questions. Several of its quick facts carry a qualifier, such as a date or a precision.
 
 No question names a tool. The git history shows that each question set and each condition was committed before its runs.
 
 ## Two modes
 
-- `first` (the main test): the runner stops a session as soon as its first search call has returned. Only the first pick is measured, and a run costs a few cents.
-- `full`: sessions run to the end. This shows the whole sequence of calls, how many sessions used both sides, and which side had returned the links the final answer cites.
+- `first`: the runner stops a session as soon as its first search call has returned. Only the first search turn is measured, and a run costs a few cents.
+- `full`: sessions run to the end. This shows the whole sequence of calls, how many sessions used Exa at any point, and which side had returned the links the final answer cites.
 
 ## What is counted
 
-- **First search call.** The side of the first call to a search tool: built in, Exa, or none. When one message contains several tool calls, their order in the message decides.
-- **First web tool of any kind.** The same, but a page read counts too. On quick facts the agent often reads a page it already knows and never searches.
-- **Tool search requests, default tool set only.** What the agent asked the tool search step for first: a built in tool by name, a connector tool by name, or keywords.
-- **Intervals.** Three repeats of one question are not three independent trials. The 95% interval therefore resamples whole questions (`questionBootstrap` in `src/stats.mjs`, fixed seed). Where every question gave the same result, for example Exa first in 0 of 66 runs, resampling has no spread and would print "0% to 0%". That would claim more than 22 questions can show, so the interval then counts each question once (Wilson): 0 of 22 questions gives 0% to 15%. Each row in `results/summary.json` says which of the two it used (`intervalMethod`), and also holds a plain Wilson interval over runs for comparison.
-- **Text returned.** The number of characters the first search call handed back, by side.
+- **The first search turn.** A turn is one message of the agent. One message can hold several tool calls, and they all leave before any result exists. The first turn that holds a search call is read as one of three things: Exa alone, the built in search alone, or both at once. "Exa in the first search turn" is Exa alone plus both at once. The order of two calls inside one turn decides nothing: it is recorded (`firstSearchListed`) and reported once per arm, and it is not counted.
+- **The first web turn.** The same, but a page read counts too. On quick facts the agent often reads a page it already knows and never searches.
+- **Tool search requests, default tool set only.** What the agent asked the tool search step for first: a built in tool by name, a connector tool by name, another tool by name, or keywords.
+- **Intervals.** Three repeats of one question are not three independent trials: they mostly agree. So the 95% interval keeps the share as it is and takes the number of questions, not the number of runs, as the size of the sample (Wilson score interval, `intervalByQuestion` in `src/stats.mjs`). That is the cautious end. One method for every row, and no random numbers: Exa in 0 of 66 runs on 22 questions gives 0% to 15%, and 1 of 68 on 23 questions gives 0% to 17%.
+- **Text returned.** The number of characters a first search call handed back, by side.
 - **Answer links, full sessions only.** Each link in the final answer is matched by code against the links each side had returned earlier in that session. Only the counts are kept.
-- **Invalid runs.** A run is dropped when the Exa server was not connected, a search tool was missing from the session, or the session ended in an error. The number of dropped runs is reported.
+- **Invalid runs.** A run is dropped when the Exa server was not connected, a search tool was missing from the session, the session ended in an error, or a call was refused for lack of credits at a moment where that could change what is measured (see the table below). The number of dropped runs is reported for every arm, with the reason.
+
+## What is kept, and what is not
+
+A record holds tool names, the turn of each call, sizes, timing and cost. It holds nothing a search tool returned: no titles, snippets, page text or result links. It also holds no text that the agent sent to a web tool, only its length, because a later query can repeat a name or an address from an earlier result. Requests to Claude Code's own tool search step are kept: they are tool names and keywords. The raw streams stay on the machine that ran the test. `npm run check-results` fails if a committed record breaks this.
 
 ## What is not claimed
 
 - Nothing here says which tool finds better answers. No answer is graded. For accuracy, see the independent [Vals Web Search Index](https://www.vals.ai/benchmarks/web_search), which compares a model's native search with independent search tools on expert written tasks.
-- Nothing here is about other clients, other model families or the API. It is one client, on one day.
+- Nothing here is about other clients, other model makers or the API. It is one client, on one day.
 - The built in tool is not a neutral baseline between vendors. It is the tool the agent already knows. The useful comparison is between conditions.
-- The texts written for this test tell the agent when to use Exa. That they move the share is no surprise. How far they move it, and where, is what was measured.
+- The texts written for this test tell the agent to use Exa. That they move the count is no surprise. How far each one moves it, from which place, and whether Exa is then called alone or next to the built in search, is what was measured.
+- A call is not a better answer. Whether a team wants its agent to call Exa first, always or only for some questions is its own choice.
 
 ## Choices a careful reader will ask about
 
 | Concern | What was done |
 |---|---|
-| The built in tool cannot be renamed, reworded or moved | Only the Exa side changes. Read the results as condition against condition. |
-| The hosted server is a newer version than the package | Both are tested as they come. They differ in more than their instructions, so `hosted` against `shipped` is not a clean test of instructions alone. `instructions` against `shipped` is. |
-| With the full default tool set, the web tools sit behind a tool search step | Tested as its own arm. The main test loads all four web tools from the start so that wording can matter at all. |
-| In the default tool set, as run here, the session lists no direct `WebFetch` tool | In the main test `WebFetch` is switched on, so each side has one search tool and one page reader. In the default tool set arm the built in side has a search tool only. |
-| An agent prefers the tools it was trained with | Expected. The test measures how the share moves between conditions, not the starting level. |
+| Two search calls can leave in one turn | They do, in hundreds of runs. A first version of this test credited whichever call was written first. An independent review caught it. The count now has three outcomes, and every record was rebuilt from the raw streams. No session was run again for this. |
+| The Exa account of this test ran out of credits | It did, at 21:25 local time on the run date, after about 2,700 calls. From then on Exa refused every call with a payment error. The agent picks its tools before any result exists, so the first search turn of such a run is still a free pick and is counted: `RESULTS.md` gives the number of such runs for every arm. Two kinds of run are dropped instead: runs where a refusal came before the first search turn, and full sessions with a refusal anywhere, because a session goes on differently once one side is down. That removes all full sessions of four conditions (`serverline`, `serveralways`, `projectprefer`, `projectalways`); the other conditions' full sessions were finished before the credits ran out. The arm with all four web tools in view on the first question set was finished before that moment too. Each call in a record says whether it was refused. |
+| Conditions were added after results were seen | Six of the fourteen, named above, each committed before its runs. They answer a question the first design could not. The eight first conditions and both question sets were not changed. |
+| The built in tool cannot be renamed, reworded or moved | Only the Exa side and the project file change. Read the results as condition against condition. |
+| The hosted server is a newer version than the package | Both are tested as they come. They differ in more than their instructions, so `hosted` against `shipped` is not a clean test of instructions alone. The conditions that add a text to the package are. |
+| The rewording conditions are built on the package, and Exa's docs point Claude Code users to the hosted connector and the plugin | Only the package can be put behind a proxy. `hostedline` tests the project line on the hosted connector itself, and the results lead with the hosted rows. |
+| A text in `CLAUDE.md` runs under other settings than the rest | Yes: `--setting-sources project,local` and a work root outside the home folder. `projectneutral` runs under the same settings with an unrelated line, as a control. |
+| With the default tool set, the web tools sit behind a tool search step | Tested as its own arm, and it is the arm the results lead with. |
+| In the default tool set, as run here, the session lists no built in page reader | Stated. In that arm the built in side has a search tool only, and Exa has a search tool and a page reader. With the four web tools in view each side has one of each. |
+| An agent prefers the tools it was trained with | Expected. The test measures how the count moves between conditions, not the starting level. |
 | A session could learn from an earlier slow or failed call | Every run is a fresh session. |
-| A project file could pull in personal instruction files from folders above it | Runs of `projectline` use a working folder outside the home folder. A probe confirmed that no personal file was in view. |
-| Few questions, repeats that are not independent | Counts are shown everywhere. Intervals resample whole questions. Every single run is shown in the per question grid. |
+| A helper agent can make a call | With the four web tools in view there are no helper agents. In the default tool set the agent can start one. A call by a helper would count as a call of the session. An independent recount of the raw streams found no web call by a helper agent in any run. |
+| A project file could pull in personal instruction files from folders above it | Those runs use a working folder outside the home folder. A probe confirmed that no personal file was in view. |
+| Few questions, repeats that are not independent | Counts are shown everywhere. Intervals count each question once. Every single run is shown in the grid of the results page. |
 | The questions were written by the same agent that built the test | Set B was rewritten by a reviewer from another vendor. Both sets are published in full. |
 | The test was built by a Claude agent, and one side of it is a Claude agent | No model grades anything. The numbers are counts of tool calls, made by code. |
-| Search results belong to the services that returned them | Nothing a search tool returned is published: no titles, snippets, page text or result links. Raw streams stay on the machine that ran the test. |
+| Search results belong to the services that returned them | Nothing a search tool returned is published, and no text sent to a web tool either. See "What is kept, and what is not". |
 | The runs used a subscription login, not an API key | Stated in every results file. Cost is shown only for full sessions, as the list price figure the CLI reports. |
 | Exa's optional tools (`agent_run`, `web_search_advanced_exa`) were not offered | Stated. The test covers the two default tools. The plugin's second skill is built around `agent_run`, so that skill cannot show its full effect here. |
-| A first version of the `plugin` condition also switched on helper agents in the four tool set | That makes Claude Code drop its direct page reader, so the condition differed from the others in more than its skills. Those 72 runs were set aside and the condition was run again with the same built in tools as the others. In the set aside runs Exa came first more often, which suggests the agent reaches for the connector more when it has no page reader of its own. That was not a planned condition and is not in the results. |
+| A first version of the `plugin` condition also switched on helper agents with the four web tools in view | That makes Claude Code drop its direct page reader, so the condition differed from the others in more than its skills. Those 72 runs were set aside and the condition was run again with the same built in tools as the others. They are not in the results. |
 | The plugin was not installed the way a person installs it | Its skills are loaded from a local copy with `--plugin-dir`, and its connector is replaced by the same hosted server with an API key. The agent sees the same skills and the same hosted tools, under slightly different tool names. |
+| What the page shows as the hosted server's own texts | For the conditions of the first evening the runner read them from the live server right after the runs, not before them. The server reported the same version, 3.7.0, before and after. Since then the runner stores what each condition shows at the start of its first run and never reads it again. |
 | The web changes, and so do connectors | The run date and versions are recorded. The committed records are the evidence. A rerun gives new numbers. |
 | Exa's package brings its own dependencies | The package is pinned at the version tested, and `package-lock.json` keeps its dependencies exactly as they resolved on the run date. `npm audit` reports advisories inside that tree. Updating them would change what was tested, so they are left alone. The package runs only on the machine that runs the test. |
 
