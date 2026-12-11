@@ -21,7 +21,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn, execFile } from 'node:child_process';
 import { ROOT, loadExaKey, officialServerVersion } from './env.mjs';
-import { parseRun, answerSources, classifyTool } from './parse.mjs';
+import { parseRun, answerSources, classifyTool, MAX_READS_BEFORE_STOP } from './parse.mjs';
 import { listTools } from './probe_tools.mjs';
 
 /** @param {string} name @param {string} fallback @returns {string} */
@@ -45,11 +45,11 @@ const wantConditions = arg('conditions', '').split(',').filter(Boolean);
 // --meta-only rewrites runs/<label>/meta.json for every condition found in the records, and runs nothing.
 const metaOnly = process.argv.includes('--meta-only');
 const BUILT_IN = ['WebSearch', 'WebFetch'];
-const MAX_WEB_CALLS_WITHOUT_SEARCH = 6;
+const MAX_WEB_CALLS_WITHOUT_SEARCH = MAX_READS_BEFORE_STOP;
 const PROJECT_WORK_ROOT = process.env.AGENTPICK_WORKROOT || (process.platform === 'win32' ? 'C:\\agentpick-work' : path.join(os.tmpdir(), 'agentpick-work'));
 
 /** @typedef {{ id: string, class: string, text: string }} Question */
-/** @typedef {{ id: string, label: string, server: string, wording: string | null, hosted?: boolean, url?: string, projectFile?: string }} Condition */
+/** @typedef {{ id: string, label: string, server: string, wording: string | null, hosted?: boolean, url?: string, projectFile?: string, pluginDir?: string }} Condition */
 
 /** @type {{ questions: Question[] }} */
 const qFile = JSON.parse(fs.readFileSync(questionsFile, 'utf8'));
@@ -208,20 +208,24 @@ function runOnce(q, c, shownTools) {
       ? { type: 'http', url: c.url, headers: { 'x-api-key': '${EXA_API_KEY}' } }
       : { command: process.execPath, args: [path.join(ROOT, 'src', 'proxy.mjs'), ...proxyArgs(c)] };
     fs.writeFileSync(mcpConfig, JSON.stringify({ mcpServers: { [c.server]: server } }));
-    const allowed = [...BUILT_IN, ...shownTools.map((t) => 'mcp__' + c.server + '__' + t)];
+    // A plugin condition also loads the skills of Exa's official Claude Code plugin from a local copy.
+    // Its skills need the Skill tool and may hand work to helper agents, so those are switched on for it.
+    const extra = c.pluginDir ? ['Skill', 'Task', 'Agent'] : [];
+    const allowed = [...BUILT_IN, ...extra, ...shownTools.map((t) => 'mcp__' + c.server + '__' + t)];
     const args = [
       '-p',
       '--model', model,
       '--setting-sources', c.projectFile ? 'project,local' : 'local',
       '--strict-mcp-config',
       '--mcp-config', mcpConfig,
-      '--tools', toolset === 'default' ? 'default' : BUILT_IN.join(','),
+      '--tools', toolset === 'default' ? 'default' : [...BUILT_IN, ...(c.pluginDir ? ['Skill', 'Task'] : [])].join(','),
       '--allowed-tools', ...allowed,
       '--output-format', 'stream-json',
       '--verbose',
       '--no-session-persistence',
       '--max-budget-usd', budget,
     ];
+    if (c.pluginDir) args.push('--plugin-dir', path.resolve(ROOT, c.pluginDir));
     const started = Date.now();
     const env = cleanEnv();
     if (c.hosted) env.EXA_API_KEY = loadExaKey();

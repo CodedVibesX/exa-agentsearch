@@ -1,5 +1,5 @@
 {
-  "note": "Every condition gives the agent Claude Code's built in web tools, unchanged, plus Exa's connector limited to its two default tools. In all conditions except 'hosted' the connector is Exa's installable package (exa-mcp-server, pinned in package.json) behind a wording proxy, and only the names, descriptions or standing instructions shown to the agent change. 'hosted' is Exa's own hosted server, untouched, which is a newer version and ships its own standing instructions. 'projectline' leaves the connector as shipped and instead puts one line into a CLAUDE.md file in the working folder, the way a customer would instruct their own agent.",
+  "note": "Every condition gives the agent Claude Code's built in web tools, unchanged, plus Exa's connector limited to its two default tools. In all conditions except 'hosted' the connector is Exa's installable package (exa-mcp-server, pinned in package.json) behind a wording proxy, and only the names, descriptions or standing instructions shown to the agent change. 'hosted' is Exa's own hosted server, untouched, which is a newer version and ships its own standing instructions. 'projectline' leaves the connector as shipped and instead puts one line into a CLAUDE.md file in the working folder, the way a customer would instruct their own agent. 'plugin' adds the two skills of Exa's official Claude Code plugin (fetched by scripts/fetch_plugin.sh at the commit the official plugin directory points to) to the hosted connector. The plugin's own connector entry needs a browser sign in, so the hosted connector is attached with an API key instead; the skills are untouched.",
   "exaTools": [
     "web_search_exa",
     "web_fetch_exa"
@@ -18,6 +18,15 @@
       "wording": null,
       "hosted": true,
       "url": "https://mcp.exa.ai/mcp?tools=web_search_exa,web_fetch_exa"
+    },
+    {
+      "id": "plugin",
+      "label": "Exa's hosted connector plus the skills of Exa's official Claude Code plugin",
+      "server": "exa",
+      "wording": null,
+      "hosted": true,
+      "url": "https://mcp.exa.ai/mcp?tools=web_search_exa,web_fetch_exa",
+      "pluginDir": "vendor/exa-plugin"
     },
     {
       "id": "neutral",

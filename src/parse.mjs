@@ -19,6 +19,9 @@
  * }} RunRecord
  */
 
+/** A run in mode "first" is stopped after this many page reads when it never searches. */
+export const MAX_READS_BEFORE_STOP = 6;
+
 const BUILTIN_SEARCH = new Set(['WebSearch']);
 const BUILTIN_FETCH = new Set(['WebFetch']);
 
@@ -56,6 +59,7 @@ function contentLength(content) {
 /** @param {any} input a tool input object @returns {string} the agent's own query text, if any */
 function queryOf(input) {
   if (!input || typeof input !== 'object') return '';
+  if (typeof input.skill === 'string') return 'skill:' + input.skill;
   if (typeof input.query === 'string') return input.query;
   if (typeof input.url === 'string') return input.url;
   if (Array.isArray(input.urls)) return input.urls.join(' ');
@@ -133,6 +137,13 @@ export function parseRun(streamText, opts) {
 
   const web = calls.filter((c) => c.side === 'builtin' || c.side === 'exa');
   const searches = web.filter((c) => c.kind === 'search');
+  // After the first search call, the address of a page read usually comes from a search result. Those
+  // addresses are not kept. Before any search call it is an address the agent already knew.
+  if (searches.length > 0) {
+    for (const c of web) if (c.kind === 'fetch' && c.order > searches[0].order) c.query = '';
+  }
+  // A run that was stopped on purpose must have reached its first search call, or the cap on page reads.
+  if (invalidReason === '' && stoppedEarly && searches.length === 0 && web.length < MAX_READS_BEFORE_STOP) invalidReason = 'stopped before any search call';
   const first = searches[0];
   const firstWeb = web.find((c) => c.kind === 'search' || c.kind === 'fetch');
   const sum = (/** @type {Side} */ side, /** @type {string} */ kind) => calls.filter((c) => c.side === side && c.kind === kind).length;
