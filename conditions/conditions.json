@@ -1,5 +1,5 @@
 {
-  "note": "Every condition gives the agent Claude Code's built in WebSearch, unchanged, plus Exa's official MCP server (exa-mcp-server, pinned in package.json) limited to its two default tools. Only the name and description shown for the Exa tools change. Search behavior is identical in all conditions.",
+  "note": "Every condition gives the agent Claude Code's built in web tools, unchanged, plus Exa's connector limited to its two default tools. In all conditions except 'hosted' the connector is Exa's installable package (exa-mcp-server, pinned in package.json) behind a wording proxy, and only the names, descriptions or standing instructions shown to the agent change. 'hosted' is Exa's own hosted server, untouched, which is a newer version and ships its own standing instructions.",
   "exaTools": [
     "web_search_exa",
     "web_fetch_exa"
@@ -7,7 +7,7 @@
   "conditions": [
     {
       "id": "shipped",
-      "label": "Exa's wording as shipped",
+      "label": "Exa's installable package as shipped",
       "server": "exa",
       "wording": null
     },
@@ -19,7 +19,7 @@
     },
     {
       "id": "when",
-      "label": "Wording that says when to use it",
+      "label": "Description that says when to use it",
       "server": "exa",
       "wording": "conditions/wording_when.json"
     },
@@ -31,9 +31,17 @@
     },
     {
       "id": "instructions",
-      "label": "Shipped wording plus server instructions",
+      "label": "Shipped wording plus our standing instructions",
       "server": "exa",
       "wording": "conditions/wording_instructions.json"
+    },
+    {
+      "id": "hosted",
+      "label": "Exa's hosted connector, untouched",
+      "server": "exa",
+      "wording": null,
+      "hosted": true,
+      "url": "https://mcp.exa.ai/mcp?tools=web_search_exa,web_fetch_exa"
     }
   ]
 }

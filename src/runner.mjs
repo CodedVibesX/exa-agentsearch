@@ -46,7 +46,7 @@ const BUILT_IN = ['WebSearch', 'WebFetch'];
 const MAX_WEB_CALLS_WITHOUT_SEARCH = 6;
 
 /** @typedef {{ id: string, class: string, text: string }} Question */
-/** @typedef {{ id: string, label: string, server: string, wording: string | null }} Condition */
+/** @typedef {{ id: string, label: string, server: string, wording: string | null, hosted?: boolean, url?: string }} Condition */
 
 /** @type {{ questions: Question[] }} */
 const qFile = JSON.parse(fs.readFileSync(questionsFile, 'utf8'));
@@ -105,8 +105,38 @@ function proxyArgs(c) {
   return args;
 }
 
+/**
+ * Asks a hosted MCP server for its standing instructions and its tool list, the way a client does.
+ * @param {string} url
+ * @returns {Promise<{ instructions: string, version: string, tools: { name: string, description: string }[] }>}
+ */
+async function hostedInfo(url) {
+  const headers = { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-api-key': loadExaKey() };
+  /** @param {Response} res @returns {Promise<any>} */
+  const read = async (res) => {
+    const text = await res.text();
+    const line = text.split(/\n/).find((l) => l.startsWith('data:')) || text;
+    return JSON.parse(line.replace(/^data:\s*/, ''));
+  };
+  const first = await fetch(url, { method: 'POST', headers, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'agentpick', version: '0.1.0' } } }) });
+  const session = first.headers.get('mcp-session-id');
+  const init = await read(first);
+  const h2 = session ? { ...headers, 'mcp-session-id': session } : headers;
+  await fetch(url, { method: 'POST', headers: h2, body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) });
+  const list = await read(await fetch(url, { method: 'POST', headers: h2, body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }) }));
+  return {
+    instructions: typeof init.result.instructions === 'string' ? init.result.instructions : '',
+    version: init.result.serverInfo && init.result.serverInfo.version ? init.result.serverInfo.version : '',
+    tools: (list.result.tools || []).map((/** @type {any} */ t) => ({ name: t.name, description: t.description })),
+  };
+}
+
+/** @type {Record<string, { instructions: string, version: string }>} */
+const hostedFacts = {};
+
 /** @param {Condition} c @returns {string} the standing server instructions of a wording, or an empty string */
 function instructionsOf(c) {
+  if (c.hosted) return hostedFacts[c.id] ? hostedFacts[c.id].instructions : '';
   if (!c.wording) return '';
   const w = JSON.parse(fs.readFileSync(path.resolve(ROOT, c.wording), 'utf8'));
   return typeof w.instructions === 'string' ? w.instructions : '';
@@ -133,10 +163,12 @@ function runOnce(q, c, shownTools) {
   return new Promise((resolve) => {
     const work = fs.mkdtempSync(path.join(os.tmpdir(), 'agentpick-'));
     const mcpConfig = path.join(work, 'mcp.json');
-    fs.writeFileSync(
-      mcpConfig,
-      JSON.stringify({ mcpServers: { [c.server]: { command: process.execPath, args: [path.join(ROOT, 'src', 'proxy.mjs'), ...proxyArgs(c)] } } }),
-    );
+    // A hosted condition talks to Exa's own hosted server, untouched. The key travels in the environment and is
+    // named in the config only as a placeholder, so it is never written to disk.
+    const server = c.hosted
+      ? { type: 'http', url: c.url, headers: { 'x-api-key': '${EXA_API_KEY}' } }
+      : { command: process.execPath, args: [path.join(ROOT, 'src', 'proxy.mjs'), ...proxyArgs(c)] };
+    fs.writeFileSync(mcpConfig, JSON.stringify({ mcpServers: { [c.server]: server } }));
     const allowed = [...BUILT_IN, ...shownTools.map((t) => 'mcp__' + c.server + '__' + t)];
     const args = [
       '-p',
@@ -152,7 +184,9 @@ function runOnce(q, c, shownTools) {
       '--max-budget-usd', budget,
     ];
     const started = Date.now();
-    const child = spawn(CLAUDE, args, { cwd: work, env: cleanEnv(), stdio: ['pipe', 'pipe', 'pipe'] });
+    const env = cleanEnv();
+    if (c.hosted) env.EXA_API_KEY = loadExaKey();
+    const child = spawn(CLAUDE, args, { cwd: work, env, stdio: ['pipe', 'pipe', 'pipe'] });
     let stream = '';
     let stderr = '';
     let timedOut = false;
@@ -246,6 +280,12 @@ async function main() {
   /** @type {Record<string, { name: string, description: string }[]>} */
   const shown = {};
   for (const c of conditions) {
+    if (c.hosted && c.url) {
+      const info = await hostedInfo(c.url);
+      hostedFacts[c.id] = { instructions: info.instructions, version: info.version };
+      shown[c.id] = info.tools;
+      continue;
+    }
     const tools = await listTools(proxyArgs(c));
     shown[c.id] = tools.map((t) => ({ name: t.name, description: t.description }));
   }
@@ -342,7 +382,7 @@ async function main() {
   const metaPath = path.join(publicDir, 'meta.json');
   /** @type {any} */
   const earlier = fs.existsSync(metaPath) ? JSON.parse(fs.readFileSync(metaPath, 'utf8')) : null;
-  const nowConditions = conditions.map((c) => ({ ...c, toolsShown: shown[c.id], instructions: instructionsOf(c) }));
+  const nowConditions = conditions.map((c) => ({ ...c, toolsShown: shown[c.id], instructions: instructionsOf(c), serverVersion: c.hosted && hostedFacts[c.id] ? hostedFacts[c.id].version : officialServerVersion() }));
   const mergedConditions = earlier && Array.isArray(earlier.conditions)
     ? [...earlier.conditions.filter((/** @type {any} */ e) => !nowConditions.some((n) => n.id === e.id)), ...nowConditions]
     : nowConditions;

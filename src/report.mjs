@@ -1,7 +1,7 @@
 // @ts-check
 // Builds every published number from the run records: results/summary.json, docs/data.json and RESULTS.md.
-// Usage: node src/report.mjs [--first main] [--full full] [--replication opus]
-// Each label is a folder under runs/. Only --first is required to exist.
+// Usage: node src/report.mjs [--first main] [--full full] [--replication opus] [--arms setb,deferred,deferredb]
+// Each label is a folder under runs/. Only --first is required to exist; missing ones are skipped.
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './env.mjs';
@@ -47,15 +47,84 @@ function pickTables(valid, conditions, classes, field) {
   };
 }
 
+/** Titles of the extra arms, by label. */
+export const ARM_TITLES = /** @type {Record<string, string>} */ ({
+  setb: 'Second question set, rewritten by an outside reviewer',
+  deferred: "Claude Code's full default tool set, where web tools sit behind a tool search step",
+  deferredb: 'Default tool set, second question set',
+});
+
+/**
+ * How the agent used the tool search step in an arm that ran with the default tool set.
+ * @param {any[]} valid valid records
+ */
+function toolSearchUse(valid) {
+  let withToolSearch = 0;
+  let askedBuiltinByName = 0;
+  let askedExaByName = 0;
+  let askedByKeyword = 0;
+  for (const r of valid) {
+    const ts = (r.calls || []).filter((/** @type {any} */ c) => c.tool === 'ToolSearch');
+    if (ts.length === 0) continue;
+    withToolSearch++;
+    const q = String(ts[0].query || '');
+    if (/select:/i.test(q) && /WebSearch|WebFetch/.test(q) && !/mcp__/.test(q)) askedBuiltinByName++;
+    else if (/mcp__/.test(q)) askedExaByName++;
+    else askedByKeyword++;
+  }
+  return { runs: valid.length, withToolSearch, firstRequest: { builtInByName: askedBuiltinByName, connectorByName: askedExaByName, byKeyword: askedByKeyword } };
+}
+
+/**
+ * Summary of one extra arm: the same counts as the main test for another question set or tool set.
+ * @param {string} label @param {{ records: any[], meta: any }} runs
+ * @param {{ questions: { id: string, class: string, text: string }[], classes: Record<string, string> }} questionFile
+ */
+export function buildArm(label, runs, questionFile) {
+  const valid = runs.records.filter((r) => r.valid);
+  const conditions = (runs.meta.conditions || []).map((/** @type {any} */ c) => ({ id: c.id, label: c.label }));
+  const classes = Object.keys(questionFile.classes);
+  return {
+    label,
+    title: ARM_TITLES[label] || label,
+    toolset: runs.meta.toolset || 'web',
+    model: runs.meta.model || '',
+    questionsFile: runs.meta.questionsFile || '',
+    questionCount: questionFile.questions.length,
+    repeats: runs.meta.repeats || 0,
+    runsValid: valid.length,
+    runsInvalid: runs.records.length - valid.length,
+    conditions,
+    firstSearch: pickTables(valid, conditions, classes, 'firstSearchSide'),
+    firstWeb: pickTables(valid, conditions, classes, 'firstWebSide'),
+    toolSearch: (runs.meta.toolset || 'web') === 'default' ? toolSearchUse(valid) : null,
+    perQuestion: questionFile.questions.map((q) => ({
+      id: q.id,
+      class: q.class,
+      text: q.text,
+      picks: Object.fromEntries(
+        conditions.map((/** @type {any} */ c) => [
+          c.id,
+          valid
+            .filter((r) => r.questionId === q.id && r.condition === c.id)
+            .sort((a, b) => a.repeat - b.repeat)
+            .map((r) => ({ search: r.firstSearchSide, web: r.firstWebSide, webKind: r.firstWebKind })),
+        ]),
+      ),
+    })),
+  };
+}
+
 /**
  * @param {{ records: any[], meta: any }} first
  * @param {{ records: any[], meta: any } | null} full
  * @param {{ records: any[], meta: any } | null} replication
  * @param {{ questions: { id: string, class: string, text: string }[], classes: Record<string, string> }} questionFile
+ * @param {any[]} [arms] extra arms, already built with buildArm
  */
-export function buildSummary(first, full, replication, questionFile) {
+export function buildSummary(first, full, replication, questionFile, arms = []) {
   const valid = first.records.filter((r) => r.valid);
-  const conditions = (first.meta.conditions || []).map((/** @type {any} */ c) => ({ id: c.id, label: c.label, server: c.server, tools: c.toolsShown }));
+  const conditions = (first.meta.conditions || []).map((/** @type {any} */ c) => ({ id: c.id, label: c.label, server: c.server, tools: c.toolsShown, instructions: c.instructions || '' }));
   const classes = Object.keys(questionFile.classes);
   const sample = valid[0] || {};
 
@@ -107,6 +176,7 @@ export function buildSummary(first, full, replication, questionFile) {
     },
     full: null,
     replication: null,
+    arms,
   };
 
   if (full) {
@@ -241,6 +311,26 @@ export function renderMarkdown(s) {
     for (const r of f.byClass) out.push('| ' + classLabel(r.class) + ' | ' + r.runs + ' | ' + (r.medianCalls ?? 'n/a') + ' | ' + (r.medianSeconds ?? 'n/a') + ' | ' + (r.medianCostUsd ?? 'n/a') + ' |');
     out.push('');
   }
+  for (const a of s.arms || []) {
+    out.push('## ' + a.title);
+    out.push('');
+    out.push(a.questionCount + ' questions (`' + a.questionsFile + '`), ' + a.conditions.length + ' wordings, ' + a.repeats + ' repeats, model `' + a.model + '`: ' + a.runsValid + ' valid runs, ' + a.runsInvalid + ' invalid.');
+    out.push('');
+    if (a.toolSearch) {
+      const t = a.toolSearch;
+      out.push('In this tool set the agent sees only the names of the web tools until it loads one. ' + t.withToolSearch + ' of ' + t.runs + ' runs used the tool search step. Its first request asked for a built in tool by name in ' + t.firstRequest.builtInByName + ' runs, for a connector tool by name in ' + t.firstRequest.connectorByName + ', and used keywords in ' + t.firstRequest.byKeyword + '.');
+      out.push('');
+    }
+    const armCond = (/** @type {string} */ id) => (a.conditions.find((/** @type {any} */ c) => c.id === id) || { label: id }).label;
+    out.push('| Wording | Runs | No search call | Built in first | Exa first | Exa share of decided runs | 95% interval |');
+    out.push('|---|---:|---:|---:|---:|---:|---:|');
+    for (const r of a.firstSearch.byCondition) out.push('| ' + armCond(r.condition) + ' | ' + r.runs + ' | ' + r.none + ' | ' + r.builtin + ' | ' + r.exa + ' | ' + pct(r.exaShare) + ' (' + r.exa + ' of ' + r.decided + ') | ' + range(r.intervalByQuestion) + ' |');
+    out.push('');
+    out.push('| Wording | Kind of question | Runs | No search call | Built in first | Exa first | Exa share |');
+    out.push('|---|---|---:|---:|---:|---:|---:|');
+    for (const r of a.firstSearch.byConditionAndClass) out.push('| ' + armCond(r.condition) + ' | ' + classLabel(r.class) + ' | ' + r.runs + ' | ' + r.none + ' | ' + r.builtin + ' | ' + r.exa + ' | ' + pct(r.exaShare) + ' (' + r.exa + ' of ' + r.decided + ') |');
+    out.push('');
+  }
   if (s.replication) {
     out.push('## Second model');
     out.push('');
@@ -264,7 +354,15 @@ if (isMain) {
   const full = loadRuns(arg('full', 'full'));
   const replication = loadRuns(arg('replication', 'opus'));
   const questionFile = JSON.parse(fs.readFileSync(path.resolve(ROOT, first.meta.questionsFile || 'questions/questions.json'), 'utf8'));
-  const summary = buildSummary(first, full, replication, questionFile);
+  /** @type {any[]} */
+  const arms = [];
+  for (const label of arg('arms', 'setb,deferred,deferredb').split(',').filter(Boolean)) {
+    const runs = loadRuns(label);
+    if (!runs) continue;
+    const qf = JSON.parse(fs.readFileSync(path.resolve(ROOT, runs.meta.questionsFile || 'questions/questions.json'), 'utf8'));
+    arms.push(buildArm(label, runs, qf));
+  }
+  const summary = buildSummary(first, full, replication, questionFile, arms);
   fs.mkdirSync(path.join(ROOT, 'results'), { recursive: true });
   fs.mkdirSync(path.join(ROOT, 'docs'), { recursive: true });
   fs.writeFileSync(path.join(ROOT, 'results', 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
