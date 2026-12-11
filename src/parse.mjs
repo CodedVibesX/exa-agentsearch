@@ -7,14 +7,14 @@
 /**
  * @typedef {'builtin' | 'exa' | 'other'} Side
  * @typedef {'builtin' | 'exa' | 'both' | 'none'} Pick
- * @typedef {{ order: number, turn: number, helper: boolean, tool: string, side: Side, kind: 'search' | 'fetch' | 'other', query: string, queryChars: number, resultChars: number | null, isError: boolean, refused: boolean }} Call
+ * @typedef {{ order: number, turn: number, helper: boolean, tool: string, side: Side, kind: 'search' | 'fetch' | 'other', agentRun: boolean, query: string, queryChars: number, resultChars: number | null, isError: boolean, refused: boolean }} Call
  * @typedef {{
  *   valid: boolean, invalidReason: string,
  *   model: string, claudeCodeVersion: string, toolsOffered: string[], exaConnected: boolean,
  *   calls: Call[], sequence: string, stoppedEarly: boolean,
  *   firstSearchSide: Pick, firstSearchListed: 'builtin' | 'exa' | 'none',
  *   firstWebSide: Pick, firstWebKind: 'search' | 'fetch' | 'mixed' | 'none',
- *   helperWebCalls: number, exaRefused: number,
+ *   helperWebCalls: number, exaRefused: number, firstSearchAgentRun: boolean,
  *   sidesUsed: ('builtin' | 'exa')[],
  *   searchCalls: { builtin: number, exa: number }, fetchCalls: { builtin: number, exa: number },
  *   resultChars: { builtin: number, exa: number },
@@ -42,6 +42,9 @@ export function classifyTool(name) {
   if (BUILTIN_FETCH.has(name)) return { side: 'builtin', kind: 'fetch' };
   if (name.startsWith('mcp__')) {
     const tool = name.split('__').slice(2).join('__');
+    // Exa's research agent tool: one call starts a whole research run. For the question "which side did the
+    // agent turn to", it counts like a search call. The record marks it, so it can be counted apart.
+    if (/^agent_run$/i.test(tool)) return { side: 'exa', kind: 'search' };
     if (/search/i.test(tool)) return { side: 'exa', kind: 'search' };
     if (/fetch|contents|crawl/i.test(tool)) return { side: 'exa', kind: 'fetch' };
     return { side: 'exa', kind: 'other' };
@@ -132,6 +135,8 @@ export function parseRun(streamText, opts) {
           tool: part.name,
           side: c.side,
           kind: c.kind,
+          // a call to Exa's research agent tool
+          agentRun: /__agent_run$/i.test(part.name),
           // The text sent to a web tool is not kept, only its length. Requests to Claude Code's own tools
           // (the tool search step, a skill name) are tool names and keywords, and they are kept.
           query: c.side === 'other' ? text : '',
@@ -220,6 +225,8 @@ export function parseRun(streamText, opts) {
     firstSearchListed: first ? /** @type {'builtin' | 'exa'} */ (first.side) : 'none',
     firstWebSide: pick(firstWebTurn),
     firstWebKind: webKinds.size === 0 ? 'none' : webKinds.size > 1 ? 'mixed' : /** @type {'search' | 'fetch'} */ ([...webKinds][0]),
+    // the first search turn held a call to Exa's research agent tool
+    firstSearchAgentRun: firstTurn.some((c) => c.agentRun),
     helperWebCalls: web.filter((c) => c.helper).length,
     // calls refused for lack of credits; in a valid run they all came after the pick was made
     exaRefused: refused.filter((c) => c.side === 'exa').length,

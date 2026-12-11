@@ -238,7 +238,11 @@ function runOnce(q, c, shownTools) {
     // Helper agents are left off in the four tool set: switching them on makes Claude Code drop its direct
     // page reader (WebFetch), which would make this condition differ from the others in more than its skills.
     const extra = c.pluginDir ? (toolset === 'default' ? ['Skill', 'Task', 'Agent'] : ['Skill']) : [];
-    const allowed = [...BUILT_IN, ...extra, ...shownTools.map((t) => 'mcp__' + c.server + '__' + t)];
+    // A hosted server can list more tools than the two this test covers (Exa's lists a research agent tool that
+    // starts a billable run). The agent sees every tool the server lists, but only the two tools of the test are
+    // allowed to run. A call to any other tool is refused by Claude Code and is recorded as a call.
+    const mayRun = c.hosted ? shownTools.filter((t) => cFile.exaTools.includes(t)) : shownTools;
+    const allowed = [...BUILT_IN, ...extra, ...mayRun.map((t) => 'mcp__' + c.server + '__' + t)];
     const args = [
       '-p',
       '--model', model,

@@ -1,5 +1,5 @@
 {
-  "note": "Every condition gives the agent Claude Code's built in web tools, unchanged, plus Exa's connector limited to its two default tools. Unless a condition says otherwise the connector is Exa's installable package (exa-mcp-server, pinned in package.json) behind a wording proxy, and only the names, descriptions or standing instructions shown to the agent change. 'hosted' is Exa's own hosted server, untouched, which is a newer version and ships its own standing instructions. 'plugin' adds the two skills of Exa's official Claude Code plugin (fetched by scripts/fetch_plugin.sh at the commit the official plugin directory points to) to the hosted connector. Three texts are tested in two places each. The texts: 'prefer Exa when' (conditions/wording_instructions.json), 'use Exa first when' (conditions/project_line.md) and 'use Exa first, always' (conditions/project_always.md). The places: the connector's standing instructions (instructions, serverline, serveralways) and a CLAUDE.md file in the working folder, the way a customer instructs their own agent (projectprefer, projectline, projectalways). The same text is used word for word in both places. 'projectneutral' puts an unrelated line into CLAUDE.md, as a control for the project file itself. 'hostedline' puts the 'use Exa first when' line into CLAUDE.md next to Exa's hosted connector, untouched: the setup Exa's docs point Claude Code users to, plus one line from the customer. serverline, serveralways, projectprefer, projectalways, projectneutral and hostedline were added after a review of the first results and committed before their runs.",
+  "note": "Every condition gives the agent Claude Code's built in web tools, unchanged, plus Exa's connector limited to its two default tools. Unless a condition says otherwise the connector is Exa's installable package (exa-mcp-server, pinned in package.json) behind a wording proxy, and only the names, descriptions or standing instructions shown to the agent change. 'hosted' is Exa's own hosted server, untouched, which is a newer version and ships its own standing instructions. 'plugin' adds the two skills of Exa's official Claude Code plugin (fetched by scripts/fetch_plugin.sh at the commit the official plugin directory points to) to the hosted connector. Three texts are tested in two places each. The texts: 'prefer Exa when' (conditions/wording_instructions.json), 'use Exa first when' (conditions/project_line.md) and 'use Exa first, always' (conditions/project_always.md). The places: the connector's standing instructions (instructions, serverline, serveralways) and a CLAUDE.md file in the working folder, the way a customer instructs their own agent (projectprefer, projectline, projectalways). The same text is used word for word in both places. 'projectneutral' puts an unrelated line into CLAUDE.md, as a control for the project file itself. 'hostedline' puts the 'use Exa first when' line into CLAUDE.md next to Exa's hosted connector, untouched: the setup Exa's docs point Claude Code users to, plus one line from the customer. serverline, serveralways, projectprefer, projectalways, projectneutral and hostedline were added after a review of the first results and committed before their runs. 'hostedfull', 'pluginfull' and 'hostedfullline' were added after a third review, which found that the address used for the hosted connector until then (with a 'tools' setting) had switched off the two research agent tools that Exa's hosted server lists by default once a key is used. These three use the server's own default tool list, and the plugin's own address. The agent sees all four tools. Only the search tool and the page reader may run: a call to the research agent tool would start a billable run, so Claude Code refuses it, and the call is recorded. They were committed before their runs.",
   "exaTools": [
     "web_search_exa",
     "web_fetch_exa"
@@ -12,8 +12,34 @@
       "wording": null
     },
     {
+      "id": "hostedfull",
+      "label": "Exa's hosted connector, as installed",
+      "server": "exa",
+      "wording": null,
+      "hosted": true,
+      "url": "https://mcp.exa.ai/mcp"
+    },
+    {
+      "id": "pluginfull",
+      "label": "Exa's official plugin, as installed",
+      "server": "exa",
+      "wording": null,
+      "hosted": true,
+      "url": "https://mcp.exa.ai/mcp?client=agent-plugin",
+      "pluginDir": "vendor/exa-plugin"
+    },
+    {
+      "id": "hostedfullline",
+      "label": "Hosted connector as installed, plus the project line",
+      "server": "exa",
+      "wording": null,
+      "hosted": true,
+      "url": "https://mcp.exa.ai/mcp",
+      "projectFile": "conditions/project_line.md"
+    },
+    {
       "id": "hosted",
-      "label": "Exa's hosted connector, untouched",
+      "label": "Hosted connector, search and page tools only",
       "server": "exa",
       "wording": null,
       "hosted": true,
@@ -21,12 +47,21 @@
     },
     {
       "id": "plugin",
-      "label": "Hosted connector plus the skills of Exa's official plugin",
+      "label": "Hosted connector with the plugin's skills, search and page tools only",
       "server": "exa",
       "wording": null,
       "hosted": true,
       "url": "https://mcp.exa.ai/mcp?tools=web_search_exa,web_fetch_exa",
       "pluginDir": "vendor/exa-plugin"
+    },
+    {
+      "id": "hostedline",
+      "label": "Hosted connector, search and page tools only, plus the project line",
+      "server": "exa",
+      "wording": null,
+      "hosted": true,
+      "url": "https://mcp.exa.ai/mcp?tools=web_search_exa,web_fetch_exa",
+      "projectFile": "conditions/project_line.md"
     },
     {
       "id": "neutral",
@@ -84,15 +119,6 @@
       "server": "exa",
       "wording": null,
       "projectFile": "conditions/project_always.md"
-    },
-    {
-      "id": "hostedline",
-      "label": "Hosted connector plus the project line",
-      "server": "exa",
-      "wording": null,
-      "hosted": true,
-      "url": "https://mcp.exa.ai/mcp?tools=web_search_exa,web_fetch_exa",
-      "projectFile": "conditions/project_line.md"
     },
     {
       "id": "projectneutral",
