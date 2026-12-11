@@ -11,7 +11,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 // SITE ADDRESS: the only place this file names the published address. Change it if the repository name changes.
-const SITE = 'codedvibesx.github.io/exa-agentpick';
+const SITE = 'codedvibesx.github.io/exa-agentsearch';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dataFile = process.argv[2] || path.join(here, '..', 'docs', 'data.json');

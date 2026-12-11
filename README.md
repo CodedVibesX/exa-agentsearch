@@ -1,8 +1,8 @@
-# agentpick
+# exa-agentsearch
 
 **A team installs Exa in Claude Code. In its first search turn the agent still reaches for its own built in search. This is a field test of how often it calls Exa, and of which words, in which place, change that.** Built as a go to market engineering work sample for [Exa](https://exa.ai).
 
-**Live results page: [codedvibesx.github.io/exa-agentpick](https://codedvibesx.github.io/exa-agentpick/)** &nbsp; [![ci](https://github.com/CodedVibesX/exa-agentpick/actions/workflows/ci.yml/badge.svg)](https://github.com/CodedVibesX/exa-agentpick/actions/workflows/ci.yml) (green only when the tests pass and every published number rebuilds from the committed records)
+**Live results page: [codedvibesx.github.io/exa-agentsearch](https://codedvibesx.github.io/exa-agentsearch/)** &nbsp; [![ci](https://github.com/CodedVibesX/exa-agentsearch/actions/workflows/ci.yml/badge.svg)](https://github.com/CodedVibesX/exa-agentsearch/actions/workflows/ci.yml) (green only when the tests pass and every published number rebuilds from the committed records)
 
 [Method](METHOD.md) · [Every number](RESULTS.md) · [The questions](questions/questions.json)
 
