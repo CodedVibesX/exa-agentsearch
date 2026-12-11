@@ -469,6 +469,7 @@ export function buildSummary(first, full, replication, questionFile, arms = []) 
     const rc = orderConditions(replication.meta.conditions || []).map((/** @type {any} */ c) => ({ id: c.id, label: c.label }));
     summary.replication = {
       model: replication.meta.model || '',
+      toolset: replication.meta.toolset || 'web',
       conditions: rc,
       repeats: replication.meta.repeats || 0,
       runsValid: rv.length,
@@ -509,6 +510,10 @@ const when = (m) => (m.firstRunAt && m.lastRunAt ? 'between ' + dayTime(m.firstR
 const shellFate = (t) => (t.returned === 0 ? (t.errors === t.calls ? 'every one came back as an error' : t.errors + ' came back as an error and the rest had no answer before the run was stopped') : t.returned + ' came back with a result and ' + t.errors + ' as an error');
 /** @param {[number, number] | null} iv @returns {string} */
 const range = (iv) => (iv ? Math.round(iv[0] * 100) + ' to ' + Math.round(iv[1] * 100) + '%' : 'n/a');
+/** @param {string} t @returns {string} the same text with a small first letter, to continue a sentence */
+const lcFirst = (t) => (t ? t.charAt(0).toLowerCase() + t.slice(1) : '');
+/** @param {string | undefined} toolset @returns {string} a tool set in words */
+const toolsetWords = (toolset) => (toolset === 'default' ? "Claude Code's default tool set" : 'four web tools in view');
 /** @param {any} f the whole sessions block @returns {string} what the whole sessions did not cover, as one sentence with a leading space */
 const fullLimits = (f) => {
   /** @type {string[]} */
@@ -568,7 +573,7 @@ export function allArms(s) {
   /** @type {{ key: string, title: string, arm: any }[]} */
   const list = [{ key: s.label || 'main', title: s.title, arm: s }];
   for (const a of s.arms || []) list.push({ key: a.label, title: a.title, arm: a });
-  if (s.replication) list.push({ key: 'replication', title: 'Second model, first question set, four web tools in view', arm: s.replication });
+  if (s.replication) list.push({ key: 'replication', title: 'Second model, first question set, ' + toolsetWords(s.replication.toolset), arm: s.replication });
   return list;
 }
 
@@ -670,7 +675,7 @@ export function renderMarkdown(s) {
       out.push('|---|---:|---:|---:|---:|---:|');
       for (const r of s.firstWeb.byCondition) out.push('| ' + label(r.condition) + ' | ' + r.runs + ' | ' + r.none + ' | ' + r.builtin + ' | ' + r.both + ' | ' + r.exa + ' |');
       out.push('');
-      out.push('Text handed back by the first search call a run made to each side, when it returned before the run was stopped, in characters. Built in search: median ' + nf(s.payload.builtin.medianChars) + ' over ' + nf(s.payload.builtin.calls) + ' calls. Exa search: median ' + nf(s.payload.exa.medianChars) + ' over ' + nf(s.payload.exa.calls) + ' calls.');
+      out.push('Text handed back by a run\'s first search call to each side that came back with a result, in characters. Built in search: median ' + nf(s.payload.builtin.medianChars) + ' over ' + nf(s.payload.builtin.calls) + ' calls. Exa search: median ' + nf(s.payload.exa.medianChars) + ' over ' + nf(s.payload.exa.calls) + ' calls.');
       out.push('');
     }
   }
@@ -824,10 +829,10 @@ export function renderReadmeCounts(s) {
   const line = (/** @type {any} */ a) => keys.filter((/** @type {string} */ id) => ran(a, id)).map((/** @type {string} */ id) => label(id) + ': ' + split(rowOf(a, id))).join('. ');
   if (defB && line(defB)) out.push('- Second question set, rewritten by an outside reviewer, default tool set. ' + line(defB) + '.');
   if (setB && line(setB)) out.push('- Second question set, four web tools in view. ' + line(setB) + '.');
-  if (rep && line(rep)) out.push('- Second model `' + rep.model + '`, four web tools in view only. ' + line(rep) + '.');
+  if (rep && line(rep)) out.push('- Second model `' + rep.model + '`, ' + toolsetWords(rep.toolset) + ' only. ' + line(rep) + '.');
   if (s.full) {
     const parts = ['shipped', 'hosted', 'plugin', 'hostedline', 'projectline'].map((/** @type {string} */ id) => [id, fullRow(id)]).filter((/** @type {any[]} */ x) => x[1]).map((/** @type {any[]} */ x) => label(x[0]) + ': ' + x[1].sessionsUsingExa + ' of ' + x[1].sessions);
-    if (parts.length) out.push('- Whole sessions, left to finish, four web tools in view only: sessions that used Exa at any point. ' + parts.join('. ') + '.' + fullLimits(s.full));
+    if (parts.length) out.push('- Whole sessions, left to finish, ' + lcFirst(s.full.title) + ' only: sessions that used Exa at any point. ' + parts.join('. ') + '.' + fullLimits(s.full));
   }
   // The project line names two kinds of question and leaves quick facts to any search. What it did on each, in every arm.
   for (const lineId of ['pluginfullline', 'hostedfullline', 'projectline']) {
@@ -854,7 +859,7 @@ export function renderReadmeCounts(s) {
     out.push('- In the default tool set the agent sees tool names only until it loads a tool. In the rows of the picture that have no line, on the first question set, its first request to the tool search step asked by name for a built in tool alone in ' + why.builtInAloneByName + ' of the ' + why.runs + ' runs that used that step, and for a connector tool, alone or together with a built in tool, in ' + why.withConnector + '.' + (runsB ? ' On the second question set: ' + aloneB + ' of ' + runsB + '.' : '') + ' `RESULTS.md` has this for every row.');
   }
   if (s.payload.builtin.medianChars != null && s.payload.exa.medianChars != null) {
-    out.push('- Text handed back by the first search call a run made to each side, when it returned before the run was stopped (first question set, four web tools in view): a median of ' + nf(Math.round(s.payload.builtin.medianChars)) + ' characters from the built in search (' + nf(s.payload.builtin.calls) + ' calls) and ' + nf(Math.round(s.payload.exa.medianChars)) + ' from Exa (' + nf(s.payload.exa.calls) + ' calls).');
+    out.push('- Text handed back by a run\'s first search call to each side that came back with a result (' + lcFirst(s.title) + '): a median of ' + nf(Math.round(s.payload.builtin.medianChars)) + ' characters from the built in search (' + nf(s.payload.builtin.calls) + ' calls) and ' + nf(Math.round(s.payload.exa.medianChars)) + ' from Exa (' + nf(s.payload.exa.calls) + ' calls).');
   }
   const shells = arms.map((a) => ({ title: a.title, t: (a.arm === s ? s.meta : a.arm).shell })).filter((x) => x.t && x.t.runs > 0);
   if (shells.length) {

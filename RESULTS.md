@@ -169,7 +169,7 @@ When a page read counts too (the first turn that holds any web call). On quick f
 | Project file: use Exa first, always | 72 | 0 | 0 | 0 | 72 |
 | Project file with an unrelated line | 72 | 2 | 68 | 2 | 0 |
 
-Text handed back by the first search call a run made to each side, when it returned before the run was stopped, in characters. Built in search: median 3,488 over 644 calls. Exa search: median 27,088 over 598 calls.
+Text handed back by a run's first search call to each side that came back with a result, in characters. Built in search: median 3,488 over 644 calls. Exa search: median 27,088 over 598 calls.
 
 ## Second question set, four web tools in view
 

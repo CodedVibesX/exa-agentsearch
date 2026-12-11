@@ -15068,6 +15068,7 @@
   },
   "replication": {
     "model": "claude-opus-5-5",
+    "toolset": "web",
     "conditions": [
       {
         "id": "shipped",
