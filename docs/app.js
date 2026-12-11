@@ -4,7 +4,7 @@
 'use strict';
 
 // SITE ADDRESS: the repository link. Change it here if the repository name changes.
-const REPO_URL = 'https://github.com/CodedVibesX/agentpick';
+const REPO_URL = 'https://github.com/CodedVibesX/exa-agentpick';
 const DATA_URL = 'data.json';
 
 // Short names for the kinds of question, over the first hero strip. Any other kind uses its label from the data.
