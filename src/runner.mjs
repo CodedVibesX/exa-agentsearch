@@ -42,6 +42,8 @@ const onlyIds = arg('only', '').split(',').filter(Boolean);
 const budget = arg('budget', '0.75');
 const timeoutMs = Number(arg('timeout', '240')) * 1000;
 const wantConditions = arg('conditions', '').split(',').filter(Boolean);
+// --meta-only rewrites runs/<label>/meta.json for every condition found in the records, and runs nothing.
+const metaOnly = process.argv.includes('--meta-only');
 const BUILT_IN = ['WebSearch', 'WebFetch'];
 const MAX_WEB_CALLS_WITHOUT_SEARCH = 6;
 
@@ -53,7 +55,24 @@ const qFile = JSON.parse(fs.readFileSync(questionsFile, 'utf8'));
 /** @type {{ exaTools: string[], conditions: Condition[] }} */
 const cFile = JSON.parse(fs.readFileSync(conditionsFile, 'utf8'));
 const questions = qFile.questions.filter((q) => onlyIds.length === 0 || onlyIds.includes(q.id));
-const conditions = cFile.conditions.filter((c) => wantConditions.length === 0 || wantConditions.includes(c.id));
+/** @returns {Set<string>} ids of the conditions that already have records under this label */
+function conditionsInRecords() {
+  const file = path.join(ROOT, 'runs', label, 'records.jsonl');
+  /** @type {Set<string>} */
+  const ids = new Set();
+  if (!fs.existsSync(file)) return ids;
+  for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    try {
+      ids.add(JSON.parse(line).condition);
+    } catch {
+      // skip a broken line
+    }
+  }
+  return ids;
+}
+const recorded = metaOnly ? conditionsInRecords() : new Set();
+const conditions = cFile.conditions.filter((c) => (metaOnly ? recorded.has(c.id) : wantConditions.length === 0 || wantConditions.includes(c.id)));
 
 if (!loadExaKey()) {
   console.error('No Exa key. Put it after EXA_API_KEY= in .env, then run: npm run check-key');
@@ -140,6 +159,19 @@ function instructionsOf(c) {
   if (!c.wording) return '';
   const w = JSON.parse(fs.readFileSync(path.resolve(ROOT, c.wording), 'utf8'));
   return typeof w.instructions === 'string' ? w.instructions : '';
+}
+
+/**
+ * Removes a temporary folder. On Windows a folder can stay locked for a moment after its process was stopped,
+ * so a failure here is not an error: the folder holds no secrets and the system clears it later.
+ * @param {string} dir
+ */
+function removeQuietly(dir) {
+  try {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 4, retryDelay: 250 });
+  } catch {
+    // left for the system to clear
+  }
 }
 
 /** @param {number} pid kills a process and its children */
@@ -252,7 +284,7 @@ function runOnce(q, c, shownTools) {
     child.stderr.on('data', (d) => (stderr += d));
     child.on('close', () => {
       clearTimeout(timer);
-      fs.rmSync(work, { recursive: true, force: true });
+      removeQuietly(work);
       resolve({ stream, stderr, timedOut, stoppedEarly, wallMs: Date.now() - started });
     });
     child.on('error', (err) => {
@@ -261,6 +293,15 @@ function runOnce(q, c, shownTools) {
     child.stdin.write(q.text);
     child.stdin.end();
   });
+}
+
+/**
+ * One key per planned run, so a restart skips what is already recorded.
+ * @param {string} m model @param {string} md mode @param {string} ts tool set @param {string} c condition
+ * @param {string} q question id @param {number} rep
+ */
+function jobKey(m, md, ts, c, q, rep) {
+  return [m, md, ts, c, q, rep].join('|');
 }
 
 /** @param {string} stream @returns {number | null} share of the weekly usage window used, as the CLI reports it */
@@ -298,13 +339,15 @@ async function main() {
     });
   }
 
+  if (metaOnly) jobs.length = 0;
+
   const done = new Set();
   if (fs.existsSync(recordsPath)) {
     for (const line of fs.readFileSync(recordsPath, 'utf8').split(/\r?\n/)) {
       if (!line.trim()) continue;
       try {
         const r = JSON.parse(line);
-        if (r.valid) done.add(r.runId);
+        if (r.valid) done.add(jobKey(r.model, r.mode, r.toolset || 'web', r.condition, r.questionId, r.repeat));
       } catch {
         // skip a broken line
       }
@@ -321,7 +364,7 @@ async function main() {
   /** @param {{ q: Question, c: Condition, rep: number }} job */
   async function work(job) {
     const runId = [model.replace(/[^a-z0-9]+/gi, ''), mode, toolset, job.c.id, job.q.id, 'r' + job.rep].join('_');
-    if (done.has(runId)) {
+    if (done.has(jobKey(model, mode, toolset, job.c.id, job.q.id, job.rep))) {
       finished++;
       return;
     }
@@ -383,7 +426,7 @@ async function main() {
   /** @type {any} */
   const earlier = fs.existsSync(metaPath) ? JSON.parse(fs.readFileSync(metaPath, 'utf8')) : null;
   const nowConditions = conditions.map((c) => ({ ...c, toolsShown: shown[c.id], instructions: instructionsOf(c), serverVersion: c.hosted && hostedFacts[c.id] ? hostedFacts[c.id].version : officialServerVersion() }));
-  const mergedConditions = earlier && Array.isArray(earlier.conditions)
+  const mergedConditions = !metaOnly && earlier && Array.isArray(earlier.conditions)
     ? [...earlier.conditions.filter((/** @type {any} */ e) => !nowConditions.some((n) => n.id === e.id)), ...nowConditions]
     : nowConditions;
   const allRecords = fs.existsSync(recordsPath)
@@ -401,7 +444,7 @@ async function main() {
     startedAt: earlier && earlier.startedAt ? earlier.startedAt : startedAt,
     endedAt: new Date().toISOString(),
     model,
-    repeats,
+    repeats: metaOnly && earlier && earlier.repeats ? earlier.repeats : repeats,
     questionsFile: path.relative(ROOT, questionsFile).replace(/\\/g, '/'),
     questionCount: questions.length,
     conditions: mergedConditions,
@@ -410,7 +453,7 @@ async function main() {
     login: 'Claude subscription login (claude.ai), not an API key',
     node: process.version,
     platform: process.platform,
-    weeklyUsageWindow: { atStart: firstUse, atEnd: lastUse },
+    weeklyUsageWindow: metaOnly && earlier && earlier.weeklyUsageWindow ? earlier.weeklyUsageWindow : { atStart: firstUse, atEnd: lastUse },
     invalidRuns: invalidTotal,
   };
   fs.writeFileSync(metaPath, JSON.stringify(meta, null, 2) + '\n');
