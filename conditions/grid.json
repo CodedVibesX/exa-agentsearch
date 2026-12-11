@@ -1,0 +1,57 @@
+{
+  "note": "How the report lays out the conditions that test the same text in two places, and which rows lead the page, the share card and the README. Read by src/report.mjs only; the runner does not use this file.",
+  "texts": [
+    {
+      "id": "prefer",
+      "label": "Prefer Exa when",
+      "file": "conditions/project_prefer.md"
+    },
+    {
+      "id": "first",
+      "label": "Use Exa first when",
+      "file": "conditions/project_line.md"
+    },
+    {
+      "id": "always",
+      "label": "Use Exa first, always",
+      "file": "conditions/project_always.md"
+    }
+  ],
+  "places": [
+    {
+      "id": "server",
+      "label": "In the connector's standing instructions",
+      "who": "Exa can ship this"
+    },
+    {
+      "id": "project",
+      "label": "In the project's CLAUDE.md",
+      "who": "The customer adds this"
+    }
+  ],
+  "cells": {
+    "server": {
+      "prefer": "instructions",
+      "first": "serverline",
+      "always": "serveralways"
+    },
+    "project": {
+      "prefer": "projectprefer",
+      "first": "projectline",
+      "always": "projectalways"
+    }
+  },
+  "headline": {
+    "arm": "deferred",
+    "rows": [
+      "hosted",
+      "plugin",
+      "hostedline"
+    ],
+    "fallbackRows": [
+      "shipped",
+      "hosted",
+      "projectline"
+    ]
+  }
+}
